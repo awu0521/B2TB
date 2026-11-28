@@ -75,50 +75,6 @@
   --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e07a55' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
   --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236b3f3c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
 }
-[data-era='1955'] { /* 1955 Atomic Age: mint and cream with cherry red on deep blue-green. */
-  --bg: #1e2e31;
-  --bg-deep: #142124;
-  --ink: #10201f;
-  --line: #7fd8c4;
-  --line-deep: #4db6a6;
-  --bright: #f6d98c;
-  --text: #f1e6ca;
-  --text-hi: #fff7e2;
-  --accent: #ff6f61;
-  --danger: #ff8f7c;
-  --second: #a8323f;
-  --rule: #35605f;
-  --dim: #92b3ac;
-  --warp-hue: 140deg;
-  --glow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
-  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM2 2h3v1h-3zM0 3h7v1h-7zM2 4h3v1h-3zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1z'/%3E%3C/svg%3E"); /* atomic starburst */
-  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%237fd8c4' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff7e2' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff6f61' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2335605f' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-}
-[data-era='1985'] { /* 1985 Arcade: magenta and cyan neon on deep indigo, with more glow. */
-  --bg: #1e1838;
-  --bg-deep: #130e27;
-  --ink: #150b28;
-  --line: #4be3f2;
-  --line-deep: #38b6f5;
-  --bright: #fff07a;
-  --text: #dcd7ff;
-  --text-hi: #f6f3ff;
-  --accent: #ff62d4;
-  --danger: #ff6b81;
-  --second: #9d2a92;
-  --rule: #4d3d94;
-  --dim: #a59dcf;
-  --warp-hue: 285deg;
-  --glow: 0 0 4px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 14px var(--accent);
-  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM0 3h7v1h-7zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z'/%3E%3C/svg%3E"); /* gem */
-  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%234be3f2' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f3ff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff62d4' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%234d3d94' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
-}
 [data-era='1085'] { /* 1085 Song Dynasty: imperial gold and cinnabar on plum lacquer, rice-paper text. */
   --bg: #26171f;
   --bg-deep: #190e14;
@@ -361,7 +317,6 @@ img, svg { display: block; }
 #stripe-row > rect:nth-child(7) { fill: color-mix(in srgb, var(--accent), var(--line-deep)); }
 #stripe-row > rect:nth-child(8) { fill: var(--line-deep); }
 #stripe-row > rect:nth-child(9) { fill: var(--line); }
-[data-era='1985'] .stripe { filter: drop-shadow(0 0 5px var(--accent)); }
 
 .btn-block { display: block; width: 100%; padding: 4px 8px; text-align: left; }
 .sidebar-label { padding: 6px 4px 0; color: var(--dim); font-size: 18px; letter-spacing: 0.12em; }
@@ -563,32 +518,6 @@ img, svg { display: block; }
 [data-era='1885'] .thinking-art i:nth-child(4) { animation-delay: -0.5s; }
 @keyframes tap { 50% { background-position: 100% 3px, 0 7px; } }
 @keyframes wire { 50% { opacity: 0.15; } }
-
-/* 1955: a row of vacuum tubes warming up. */
-[data-era='1955'] .thinking-art { gap: 5px; align-items: flex-end; }
-[data-era='1955'] .thinking-art i {
-  width: 10px;
-  height: 20px;
-  border: 2px solid var(--line);
-  border-bottom: 4px solid var(--line-deep);
-  border-radius: 5px 5px 0 0;
-  background: var(--bright);
-  animation: warm 1.6s steps(4) infinite alternate;
-}
-[data-era='1955'] .thinking-art i:nth-child(2) { animation-delay: -0.4s; }
-[data-era='1955'] .thinking-art i:nth-child(3) { animation-delay: -0.8s; }
-[data-era='1955'] .thinking-art i:nth-child(4) { animation-delay: -1.2s; }
-@keyframes warm { from { background-color: transparent; } }
-
-/* 1985: a chunky loading bar filling up, four blocks at a time. */
-[data-era='1985'] .thinking-art {
-  width: 57px;
-  border: 3px solid currentColor;
-  background: repeating-linear-gradient(to right, currentColor 0 9px, transparent 9px 12px) 3px 50% / 48px 10px no-repeat;
-  animation: load 1.6s steps(5, jump-none) infinite;
-}
-[data-era='1985'] .thinking-art i { display: none; }
-@keyframes load { from { background-size: 0 10px; } }
 
 /* 1085: brush strokes inked one after another down the column. */
 [data-era='1085'] .thinking-art { gap: 5px; }

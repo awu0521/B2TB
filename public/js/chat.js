@@ -129,7 +129,8 @@ async function openSession(id, { travel = true } = {}) {
   remember('sessionId', session.id);
   // A session can only continue with the provider that started it.
   remember('provider', session.provider);
-  remember('era', session.era);
+  // A chat from an era that has since been retired carries on in the dial's current era.
+  if (state.eras.some((era) => era.id === session.era)) remember('era', session.era);
   state.messages = session.messages;
   const provider = providerById(session.provider);
   if (!provider?.loggedIn) {
