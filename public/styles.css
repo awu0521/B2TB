@@ -97,6 +97,28 @@
   --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e2594a' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
   --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%235f3441' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
 }
+[data-era='1999'] { /* 1999 Y2K: phosphor greens on a near-black green terminal. */
+  --bg: #1e2720;
+  --bg-deep: #141b16;
+  --ink: #0d1a11;
+  --line: #6fe08f;
+  --line-deep: #45b86c;
+  --bright: #b4ffc6;
+  --text: #c5ecce;
+  --text-hi: #ecfff1;
+  --accent: #3dff8b;
+  --danger: #ff6f61;
+  --second: #1d6b3f;
+  --rule: #2f5a3d;
+  --dim: #8fb79a;
+  --warp-hue: 120deg;
+  --glow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v1h-6zM0 1h2v2h-2zM3 1h4v2h-4zM0 3h7v1h-7zM0 4h1v2h-1zM6 4h1v2h-1zM0 6h7v1h-7z'/%3E%3C/svg%3E"); /* a floppy disk */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236fe08f' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ecfff1' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%233dff8b' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%232f5a3d' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
 
 /* ---------- 3. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -528,6 +550,20 @@ img, svg { display: block; }
 [data-era='1085'] .thinking-art i:nth-child(3) { animation-delay: -1s; }
 [data-era='1085'] .thinking-art i:nth-child(4) { animation-delay: -0.5s; }
 
+/* 1999: columns of characters trickling down a terminal, each fading out above its newest. */
+[data-era='1999'] .thinking-art { align-items: flex-start; }
+[data-era='1999'] .thinking-art i {
+  width: 5px;
+  height: 22px;
+  background: repeating-linear-gradient(currentColor 0 4px, transparent 4px 6px);
+  mask: linear-gradient(transparent, #000);
+  animation: trickle 0.6s steps(3) infinite;
+}
+[data-era='1999'] .thinking-art i:nth-child(2) { height: 14px; animation-duration: 0.9s; }
+[data-era='1999'] .thinking-art i:nth-child(3) { height: 18px; animation-duration: 0.75s; }
+[data-era='1999'] .thinking-art i:nth-child(4) { height: 10px; animation-duration: 0.5s; }
+@keyframes trickle { to { background-position: 0 6px; } }
+
 /* ---------- 8. Message content (rendered markdown) ---------- */
 .md { position: relative; padding-left: 2.2ch; }
 .md::before { content: '>'; position: absolute; left: 0; top: 0; }
@@ -753,6 +789,8 @@ body::after {
     repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.16) 2px 3px),
     radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.3) 100%);
 }
+/* 1999: the green phosphor blooms a little around the text. */
+[data-era='1999'] body { text-shadow: 0 0 4px color-mix(in srgb, var(--line) 30%, transparent); }
 
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-6px); } }
