@@ -1,41 +1,48 @@
-// Back to the Road: a three-lane runner for the pixel time machine.
-// Grab the era's tokens to wind the speedometer up to 88 mph, then the car jumps to the next
-// year (1885 → 1999 → 2248 → 1085 → 1885 …), a little faster each time. Every colour comes
-// from the chat app's era palette (copied into game.css), read here from the CSS tokens.
+// Back to the Road: a three-lane runner for a pixel time machine. The chat opens it through a
+// glitch (js/glitch.js) as game/?from=<year>. Grab the era's tokens to wind the speedometer up
+// to 88 mph and the car glitches out of this era and into the chat at the next one, one era per
+// trip (1085 → 1885 → 1999 → 2248 → 1085). Crash for good and you land back where you started.
+// Every colour comes from the chat's era palette (copied into game.css), read from the CSS tokens.
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 const world = $('world');
 const fx = $('fx');
-const car = $('car');
 const wctx = world.getContext('2d');
 const fctx = fx.getContext('2d');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Eras ----------
-// The chat's four years, in the order the car visits them.
+// The chat's four years, in the order the car visits them: always forward in time.
 const ERAS = [
-  { id: '1885', name: 'OLD WEST', bot: 'cowboy-bot.webp', obstacles: ['cactus', 'barrel', 'tumble'], scenery: 'saguaro', sky: 'sun', stars: 12, jag: 0.1, mesa: true },
-  { id: '1999', name: 'Y2K', bot: 'y2k-bot.png', obstacles: ['bug', 'crt'], scenery: 'tower', sky: 'scan', stars: 0, rain: true, jag: 0.35 },
-  { id: '2248', name: 'ORBITAL AGE', bot: 'orbital-bot.png', obstacles: ['rock', 'ufo'], scenery: 'beacon', sky: 'planet', stars: 48, jag: 0 },
-  { id: '1085', name: '宋 SONG DYNASTY', bot: 'song-bot.webp', obstacles: ['lantern', 'jar'], scenery: 'post', sky: 'moon', stars: 10, jag: 1 },
+  { id: '1085', name: '宋 SONG DYNASTY', bot: 'song-bot.webp', obstacles: ['lantern', 'jar'], scenery: ['pine', 'pagoda'], hat: 'futou', hills: 'peaks', glow: 'accent', stars: 14 },
+  { id: '1885', name: 'OLD WEST', bot: 'cowboy-bot.webp', obstacles: ['cactus', 'barrel', 'tumble'], scenery: ['saguaro', 'saguaro', 'shrub'], hat: 'cowboy', hills: 'mesas', glow: 'danger', stars: 16 },
+  { id: '1999', name: 'Y2K', bot: 'y2k-bot.png', obstacles: ['bug', 'crt'], scenery: ['pole', 'billboard'], hat: 'none', hills: 'city', glow: 'accent', stars: 10 },
+  { id: '2248', name: 'ORBITAL AGE', bot: 'orbital-bot.png', obstacles: ['rock', 'ufo'], scenery: ['beacon', 'spire'], hat: 'helmet', hills: 'domes', glow: 'accent', stars: 40 },
 ];
+
+// The year to start in: the one the chat sent us from, or the chat's remembered year.
+function startEra() {
+  let id = new URLSearchParams(location.search).get('from');
+  if (!id) try { id = localStorage.getItem('bttb.era'); } catch { /* storage blocked */ }
+  return Math.max(0, ERAS.findIndex((e) => e.id === id));
+}
+const HOME = startEra();
 
 function rng(seed) {
   let s = seed >>> 0;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
+// Each era's skyline: a far and a near row of hills (mesas, peaks, domes or a city), and stars.
 for (const era of ERAS) {
   const r = rng(Number(era.id) * 7);
-  era.ridge = Array.from({ length: 22 }, () => {
-    let h = 0.3 + r() * 0.7;
-    if (r() < era.jag * 0.5) h *= 1.4 + r() * 0.6;
-    if (era.mesa) h = r() < 0.5 ? h * 0.35 : Math.max(0.6, h);
-    if (era.id === '2248') h *= 0.25;
-    return h;
-  });
+  const row = (n, hMin, hMax) => Array.from({ length: n }, (_, i) => ({
+    x: (i + r() * 0.6) / n, w: 0.12 + r() * 0.16, h: hMin + r() * (hMax - hMin), seed: Math.floor(r() * 1e6),
+  }));
+  era.far = row(8, 0.05, 0.11);
+  era.near = row(6, 0.025, 0.06);
   const s = rng(Number(era.id) * 13);
-  era.starPts = Array.from({ length: era.stars }, () => [s(), s() * 0.85, s() * 6]);
+  era.starPts = Array.from({ length: era.stars }, () => [s(), s() * 0.8, s() * 6]);
 }
 
 // ---------- Palette (the chat's tokens) ----------
@@ -48,7 +55,26 @@ function readPalette() {
     bright: g('--bright'), text: g('--text'), hi: g('--text-hi'), accent: g('--accent'), danger: g('--danger'),
     second: g('--second'), rule: g('--rule'), dim: g('--dim'),
   };
-  P.bg2 = mix(P.bg, P.deep, 0.45);
+  // The reference look, worked out from the era's tokens: a banded sky that warms toward the
+  // horizon, a dark road, silhouettes, and a convertible in the era's warm red.
+  const e = era();
+  P.glow = P[e.glow];
+  P.sky = [P.deep, mix(P.deep, P.rule, 0.35), mix(P.deep, P.rule, 0.7), P.rule, mix(P.rule, P.glow, 0.3), mix(P.rule, P.glow, 0.55)];
+  P.far = mix(P.rule, P.glow, 0.22);
+  P.near = mix(P.deep, P.rule, 0.6);
+  P.ground = mix(P.second, P.lineDeep, 0.18);
+  P.ground2 = mix(P.ground, P.deep, 0.18);
+  P.road = mix(P.deep, P.rule, 0.45);
+  P.road2 = mix(P.deep, P.rule, 0.52);
+  P.sil = mix(P.deep, P.rule, 0.72);
+  P.silHi = mix(P.sil, P.glow, 0.3);
+  P.car = mix(P.danger, P.hi, 0.3);
+  P.carHi = mix(P.car, P.hi, 0.5);
+  P.carLo = mix(P.car, P.deep, 0.35);
+  P.tail = mix(P.danger, P.deep, 0.15);
+  P.vent = mix(P.hi, P.dim, 0.5);
+  P.seat = mix(P.second, P.deep, 0.3);
+  P.hat = P.second;
 }
 function rgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -63,7 +89,12 @@ const alpha = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
 
 // ---------- Pixel sprites ----------
 // Letters are palette roles, so one drawing takes on each era's colours.
-const ROLE = { K: 'ink', L: 'line', D: 'lineDeep', B: 'bright', A: 'accent', X: 'danger', S: 'second', R: 'rule', M: 'dim', T: 'hi', E: 'text', G: 'deep' };
+const ROLE = {
+  K: 'ink', L: 'line', D: 'lineDeep', B: 'bright', A: 'accent', X: 'danger', S: 'second', R: 'rule', M: 'dim', T: 'hi', E: 'text', G: 'deep',
+  // the scenery's silhouettes and the convertible
+  Z: 'sil', z: 'silHi', P: 'car', H: 'carHi', Q: 'carLo', O: 'tail', Y: 'bright', F: 'hi', V: 'vent', U: 'hat',
+  W: 'seat', C: 'hi', N: 'ink', J: 'dim',
+};
 const ART = {
   // 1885
   cactus: [0.5, [
@@ -169,12 +200,96 @@ const ART = {
     '.TTTTTTTT.',
     '..TTTTTT..',
   ]],
-  // Quiet roadside things, in the frame colours.
-  saguaro: [0.36, ['..R..', 'R.R..', 'RRR.R', '..RRR', '..R..', '..R..']],
-  tower: [0.3, ['RRRR', 'RLRR', 'RRRR', 'RRLR', 'RRRR', 'RLRR', 'RRRR']],
-  beacon: [0.24, ['.B.', 'BBB', '.B.', '.R.', '.R.', '.R.', 'RRR']],
-  post: [0.32, ['.AAA.', 'AABAA', '.AAA.', '..R..', '..R..', '..R..', '..R..', '.RRR.']],
+  // Roadside silhouettes.
+  saguaro: [0.55, [
+    '....Z....', '...ZZz...', '...ZZz...', 'Z..ZZz...', 'Zz.ZZz..Z', 'Zz.ZZz.Zz', 'ZzzZZz.Zz',
+    '.ZZZZzzZz', '...ZZzZZ.', '...ZZz...', '...ZZz...', '...ZZz...', '...ZZz...', '...ZZz...',
+  ]],
+  shrub: [0.4, ['..Z.Z..', '.ZzZZz.', 'ZZzZZzZ', '.ZZZZZ.']],
+  pine: [0.6, [
+    '....Z....', '...ZZz...', '..ZZzZz..', '...ZZz...', '..ZZZzZ..', '.ZZZZZzZ.', '...ZZz...',
+    '.ZZZZZZz.', 'ZZZZZZZZz', '....Z....', '....Z....',
+  ]],
+  pagoda: [0.9, [
+    '.....Z.....', '....ZZZ....', 'ZZZZZZZZZZZ', '.Z.ZzzzZ.Z.', '...ZzZzZ...', '.ZZZZZZZZZ.',
+    'Z..ZzZzZ..Z', '...ZzZzZ...', '...ZZZZZ...',
+  ]],
+  pole: [0.45, ['ZZZZZZZ', '...Z...', '.ZZZZZ.', '...Z...', '...Z...', '...Z...', '...Z...', '...Z...', '...Z...', '...Z...', '..ZZZ..']],
+  billboard: [0.8, ['ZZZZZZZZZ', 'ZzzzzzzzZ', 'ZzYzzYzzZ', 'ZzzzYzzzZ', 'ZZZZZZZZZ', '..Z...Z..', '..Z...Z..', '..Z...Z..', '..Z...Z..']],
+  beacon: [0.3, ['..Y..', '.YYY.', '..Z..', '..Z..', '.ZzZ.', '.ZzZ.', 'ZZzZZ']],
+  spire: [0.45, ['...Z...', '...Z...', '..ZzZ..', '..ZzZ..', '.ZZzZZ.', '..ZzZ..', '..ZzZ..', '.ZZzZZ.', 'ZZZzZZZ']],
 };
+
+// The convertible from behind, with the era's bot at the wheel (its headgear by era) and a
+// BOT plate. 44 pixels wide; two frames turn the tyres.
+const CAR_W = 44;
+const HATS = {
+  cowboy: [
+    '..............................AA............',
+    '..................UUUUUUUU....J.............',
+    '.................UUUUUUUUUU...J.............',
+    '.................UKKKKKKKKU...J.............',
+    '..........UUUUUUUUUUUUUUUUUUUUUUUU..........',
+    '...........UUUUUUUUUUUUUUUUUUUUUU...........',
+  ],
+  none: [
+    '.........................AA.................',
+    '.........................J..................',
+    '.........................J..................',
+  ],
+  helmet: [
+    '.................LLLLLLLLLL.................',
+    '...............LL....AA....LL...............',
+    '..............L......J.......L..............',
+    '..............L......J.......L..............',
+  ],
+  futou: [
+    '..................UUUUUUUU..................',
+    '.................UUUUUUUUUU.................',
+    '..UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU..',
+    '.................UUUUUUUUUU.................',
+  ],
+};
+const LETTERS = {
+  B: ['NNC', 'NCN', 'NNC', 'NCN', 'NNC'],
+  O: ['NNN', 'NCN', 'NCN', 'NCN', 'NNN'],
+  T: ['NNN', 'CNC', 'CNC', 'CNC', 'CNC'],
+};
+function carRows(hat, frame) {
+  const side = (fill, mid) => `.K${fill.repeat(13)}${mid}${fill.repeat(13)}K.`;
+  const plate = [
+    'CCCCCCCCCCCCCC',
+    ...[0, 1, 2, 3, 4].map((i) => `C${LETTERS.B[i]}C${LETTERS.O[i]}C${LETTERS.T[i]}CC`),
+    'CCCCCCCCCCCCCC',
+  ];
+  const tread = frame ? 'NJNJNJN' : 'JNJNJNJ';
+  return [
+    ...HATS[hat],
+    '...............KKKKKKKKKKKKKK...............',
+    '...............KFFFFFFFFFFFFK...............',
+    '...............KFVVVVVVVVVVFK...............',
+    '...............KFFFFFFFFFFFFK...............',
+    '...............KFVVVVVVVVVVFK...............',
+    '...............KFFFFFFFFFFFFK...............',
+    '..........WWWWWKFFFFFFFFFFFFKWWWWW..........',
+    '.........WWWWWWWWWWWWWWWWWWWWWWWWWW.........',
+    '....KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....',
+    '...KHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHK...',
+    '..KPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPK..',
+    '.KPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPK.',
+    '.KPOOOOOPGGGGGGGGGGGGGGGGGGGGGGGGGGPOOOOOPK.',
+    '.KPOYYOOPGGGGGGGGGGGGGGGGGGGGGGGGGGPOOYYOPK.',
+    `.KPOOOOO${'P'.repeat(28)}OOOOOPK.`,
+    ...plate.map((row) => side('Q', row)),
+    `.K${'J'.repeat(40)}K.`,
+    `..${'K'.repeat(40)}..`,
+    `...NNNNNNN${'.'.repeat(24)}NNNNNNN...`,
+    `...${tread}${'.'.repeat(24)}${tread}...`,
+    `...NNNNNNN${'.'.repeat(24)}NNNNNNN...`,
+  ];
+}
+
+// The era's token};
 
 // The era's token is its chat "mark" (sheriff star, square-holed coin, floppy, ringed
 // planet), the same 7×7 pixels the chat uses for its bullets.
@@ -200,6 +315,8 @@ function paint(rows) {
 function buildSprites() {
   SPR = {};
   for (const [k, [w, rows]] of Object.entries(ART)) SPR[k] = { w, img: paint(rows) };
+  SPR.carA = { img: paint(carRows(era().hat, 0)) };
+  SPR.carB = { img: paint(carRows(era().hat, 1)) };
   const c = document.createElement('canvas');
   c.width = 9;
   c.height = 9;
@@ -233,9 +350,8 @@ function resize() {
   G.sideLanes = G.W / 2 / G.laneW;
   G.unit = Math.min(G.W, G.H * 0.64);
   G.px = Math.max(2, Math.round(G.H / 200)); // one chunky pixel of sky art
-  G.carW = G.laneW * 1.32;
-  G.carH = G.carW * 1.04;
-  car.style.width = `${G.carW}px`;
+  G.carW = G.laneW * 1.3;
+  G.carPx = G.carW / CAR_W;
 }
 window.addEventListener('resize', resize);
 
@@ -245,7 +361,7 @@ const xAt = (lanes, p) => G.W / 2 + (lanes - S.cam) * G.laneW * p;
 
 // ---------- State ----------
 const S = {
-  mode: 'title', era: 0, jumps: 0, dist: 0, speed: 8, mph: 0, cells: 0, score: 0, lives: 3,
+  mode: 'title', era: 0, dist: 0, speed: 8, mph: 0, cells: 0, score: 0, lives: 3,
   invuln: 0, lane: 0, carLane: 0, cam: 0, objs: [], fire: [], parts: [], spawnAcc: 0,
   scenAcc: 0, warp: null, shake: 0, hitFlash: 0, crashT: 0, time: 0,
 };
@@ -314,20 +430,9 @@ const sfx = {
 };
 
 // ---------- HUD ----------
-const lifeEls = [0, 1, 2].map(() => {
-  const s = document.createElement('span');
-  s.className = 'life';
-  $('lives').append(s);
-  return s;
-});
-const segEls = Array.from({ length: 11 }, (_, i) => {
-  const s = document.createElement('span');
-  s.className = `seg${i >= 10 ? ' hot' : i >= 7 ? ' warm' : ''}`;
-  $('meterBar').append(s);
-  return s;
-});
 let shownScore = -1;
 let shownMph = -1;
+let shownLives = -1;
 function hud() {
   const sc = Math.floor(S.score);
   if (sc !== shownScore) { $('score').textContent = sc; shownScore = sc; }
@@ -335,10 +440,9 @@ function hud() {
   if (m !== shownMph) {
     shownMph = m;
     $('mph').textContent = String(m).padStart(2, '0');
-    segEls.forEach((el, i) => el.classList.toggle('on', m >= (i + 1) * 8));
     $('meter').classList.toggle('full', m >= 80);
   }
-  lifeEls.forEach((el, i) => el.classList.toggle('lost', i >= S.lives));
+  if (S.lives !== shownLives) { shownLives = S.lives; $('lives').textContent = `${Math.max(0, S.lives)}UP`; }
 }
 function setEra(i) {
   S.era = i;
@@ -346,7 +450,15 @@ function setEra(i) {
   readPalette();
   buildSprites();
   $('year').textContent = era().id;
+  $('next').textContent = nextEra().id;
+  for (const el of document.querySelectorAll('.next')) el.textContent = nextEra().id;
+  for (const a of document.querySelectorAll('.to-chat')) a.href = chatUrl();
+  for (const el of document.querySelectorAll('.here')) el.textContent = era().id;
 }
+// The chat, turned to the year the car is in (arriveFromGame in js/chat.js).
+const chatUrl = (to = era()) => `../?era=${to.id}`;
+// One era per trip: 88 mph takes the car to the next one along, and that is where the chat goes.
+const nextEra = () => ERAS[(S.era + 1) % ERAS.length];
 function banner() {
   const b = $('banner');
   $('bannerBot').src = `../assets/${era().bot}`;
@@ -369,8 +481,8 @@ function spawnScenery(z) {
   const reach = Math.max(2.7, G.sideLanes * 2.4);
   for (const side of [-1, 1]) {
     for (let off = 2.1, band = 0; off < reach; off += 1.8, band++) {
-      if (Math.random() < (band ? 0.14 : 0.4)) {
-        S.objs.push({ kind: 'scen', lane: side * (off + Math.random() * 0.6), z: z + Math.random() * 3, spr: era().scenery });
+      if (Math.random() < (band ? 0.18 : 0.5)) {
+        S.objs.push({ kind: 'scen', lane: side * (off + Math.random() * 0.6), z: z + Math.random() * 3, spr: pick(era().scenery) });
       }
     }
   }
@@ -398,11 +510,10 @@ function spawnRow() {
 function start() {
   if (S.mode === 'play') return;
   Object.assign(S, {
-    mode: 'play', jumps: 0, mph: 0, cells: 0, score: 0, lives: 3, invuln: 0, lane: 0,
+    mode: 'play', mph: 0, cells: 0, score: 0, lives: 3, invuln: 0, lane: 0,
     objs: [], fire: [], parts: [], spawnAcc: -6, scenAcc: 0, warp: null, shake: 0, hitFlash: 0,
   });
-  setEra(0);
-  car.classList.remove('blink', 'charged');
+  setEra(HOME);
   fillScenery();
   screen(null);
   banner();
@@ -418,12 +529,12 @@ function gameOver() {
     try { localStorage.setItem('back-to-the-road-best', String(best)); } catch { /* storage blocked */ }
   }
   $('finalScore').textContent = sc;
-  $('finalYears').textContent = S.jumps + 1;
   $('finalCells').textContent = S.cells;
   $('finalBest').textContent = best;
-  car.classList.remove('blink', 'charged');
   screen('over');
-  $('againBtn').focus();
+  $('landNow').focus();
+  // The trip is over: back to the chat, in the year it started from.
+  setTimeout(() => { location.href = chatUrl(); }, 3200);
 }
 function togglePause() {
   if (S.mode === 'play') { S.mode = 'paused'; screen('paused'); $('resumeBtn').focus(); }
@@ -435,20 +546,11 @@ function move(dir) {
   if (next !== S.lane) { S.lane = next; sfx.lane(); }
 }
 function startWarp() {
-  S.warp = { t: 0, switched: false };
-  car.classList.add('charged');
+  S.warp = { t: 0, gone: false };
   sfx.warp();
 }
-function switchEra() {
-  setEra((S.era + 1) % ERAS.length);
-  S.jumps += 1;
-  S.mph = 0;
-  S.score += 500;
-  S.objs = [];
-  S.spawnAcc = -14;
-  fillScenery();
-  banner();
-}
+
+const WARP_OUT = 1.7; // seconds from 88 mph to the chat
 
 // ---------- Particles ----------
 function burst(x, y, colors, n, power = 1) {
@@ -465,7 +567,7 @@ function update(dt) {
   const playing = S.mode === 'play';
   const crashing = S.mode === 'crash';
 
-  let base = S.mode === 'title' ? 9 : Math.min(25, 12.5 + S.jumps * 2.2) * (1 + (S.mph / 88) * 0.3);
+  let base = S.mode === 'title' ? 9 : 12.5 * (1 + (S.mph / 88) * 0.3);
   let boost = 1;
   if (S.warp) {
     const t = S.warp.t;
@@ -495,7 +597,7 @@ function update(dt) {
   if (playing) {
     S.score += dz * 0.5;
     S.spawnAcc += dz;
-    const gap = Math.max(9, 14 - S.jumps * 0.9);
+    const gap = 13;
     while (S.spawnAcc >= gap) { S.spawnAcc -= gap; spawnRow(); }
 
     const carX = xAt(S.carLane, 1);
@@ -507,7 +609,7 @@ function update(dt) {
         S.score += 10;
         S.mph = Math.min(88, S.mph + 2);
         sfx.cell(S.mph);
-        burst(carX, G.playerY - G.carH * 0.55, [P.bright, P.hi, P.line], 8, 0.7);
+        burst(carX, G.playerY - G.carPx * 24, [P.bright, P.hi, P.line], 8, 0.7);
         if (S.mph >= 88 && !S.warp) startWarp();
       } else if (o.kind === 'obs' && o.z < 0.55 && o.z > -0.45 && S.invuln <= 0 && !S.warp) {
         o.gone = true;
@@ -516,27 +618,32 @@ function update(dt) {
         S.shake = reduceMotion ? 0 : 0.3;
         S.hitFlash = 0.3;
         sfx.hit();
-        burst(carX, G.playerY - G.carH * 0.3, [P.accent, P.line, P.dim], 16, 1.1);
+        burst(carX, G.playerY - G.carPx * 14, [P.accent, P.line, P.dim], 16, 1.1);
         if (S.lives <= 0) { S.mode = 'crash'; S.crashT = 0; sfx.over(); }
-        else car.classList.add('blink');
       }
     }
   }
 
-  if (S.invuln > 0) {
-    S.invuln -= dt;
-    if (S.invuln <= 0) car.classList.remove('blink');
+  if (S.invuln > 0) S.invuln -= dt;
+
+  // Little puffs from under the bumper.
+  if ((playing || S.mode === 'title') && Math.random() < dt * 14) {
+    const x = xAt(S.carLane, 1) + (Math.random() < 0.5 ? -1 : 1) * G.carW * (0.3 + Math.random() * 0.15);
+    S.parts.push({ x, y: G.playerY - G.carPx * 3, vx: (Math.random() - 0.5) * 40, vy: 60 + Math.random() * 60, life: 0.35, c: P.dim, s: G.px * 2, puff: true });
   }
   S.shake = Math.max(0, S.shake - dt);
   S.hitFlash = Math.max(0, S.hitFlash - dt);
 
-  // The jump: charge, flash (the year changes behind it), fade.
+  // The jump: charge up with fire trails, then the picture tears apart (render draws it)
+  // and whites out, and the chat takes over in the next era.
   if (S.warp && playing) {
     S.warp.t += dt;
     const t = S.warp.t;
-    if (t > 0.2 && t < 1.35) S.fire.push({ z: 0.15, x: S.carLane, born: S.time });
-    if (!S.warp.switched && t >= 0.9) { S.warp.switched = true; switchEra(); }
-    if (t >= 2.4) { S.warp = null; car.classList.remove('charged'); }
+    if (t > 0.2) S.fire.push({ z: 0.15, x: S.carLane, born: S.time });
+    if (!S.warp.gone && t >= WARP_OUT) {
+      S.warp.gone = true;
+      location.href = chatUrl(nextEra());
+    }
   }
   for (const f of S.fire) f.z -= dz;
   S.fire = S.fire.filter((f) => f.z > -2.6 && S.time - f.born < 3);
@@ -544,7 +651,7 @@ function update(dt) {
   for (const p of S.parts) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 420 * dt;
+    if (!p.puff) p.vy += 420 * dt;
     p.life -= dt;
   }
   S.parts = S.parts.filter((p) => p.life > 0);
@@ -562,90 +669,89 @@ function quad(ctx, x1, y1, h1, x2, y2, h2, color) {
   ctx.fill();
 }
 
-// A disc made of chunky pixels; `keep(row)` can skip rows for scanlines.
-function pixelDisc(ctx, cx, cy, r, color, keep = () => true, below = Infinity) {
-  const px = G.px * 2;
-  ctx.fillStyle = color;
-  for (let y = -r; y <= r; y += px) {
-    const yy = Math.round((cy + y) / px) * px;
-    if (yy >= below || !keep(Math.round(y / px))) continue;
-    const half = Math.sqrt(Math.max(0, r * r - y * y));
-    const x0 = Math.round((cx - half) / px) * px;
-    const x1 = Math.round((cx + half) / px) * px;
-    ctx.fillRect(x0, yy, x1 - x0, px);
-  }
-}
+// A row of chunky pixels from x0 to x1, snapped to the art's pixel grid.
+const snap = (v) => Math.round(v / G.px) * G.px;
 
 function drawSky(ctx, e) {
-  const { W, H, horizon, px } = G;
-  ctx.fillStyle = P.deep;
-  ctx.fillRect(0, 0, W, horizon + 1);
-  const drift = -S.cam * G.laneW * 0.06;
+  const { W, horizon, px, unit } = G;
+  // Bands from night down to the glow at the horizon, dithered where they meet.
+  const bh = horizon / P.sky.length;
+  P.sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, snap(i * bh), W, snap(bh) + px); });
+  for (let i = 1; i < P.sky.length; i++) {
+    const y = snap(i * bh);
+    ctx.fillStyle = P.sky[i];
+    for (let x = 0; x < W; x += px * 4) ctx.fillRect(x, y - px * 2, px, px);
+    for (let x = px; x < W; x += px * 2) ctx.fillRect(x, y - px, px, px);
+    ctx.fillStyle = P.sky[i - 1];
+    for (let x = 0; x < W; x += px * 2) ctx.fillRect(x, y, px, px);
+    for (let x = px * 2; x < W; x += px * 4) ctx.fillRect(x, y + px, px, px);
+  }
 
+  const drift = -S.cam * G.laneW * 0.05;
   for (const [sx, sy, ph] of e.starPts) {
-    const tw = 0.35 + 0.65 * Math.abs(Math.sin(S.time * 1.3 + ph));
-    ctx.fillStyle = alpha(P.dim, tw);
-    const x = Math.round((sx * W + drift) / px) * px;
-    const y = Math.round((sy * horizon) / px) * px;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(S.time * 1.2 + ph));
+    ctx.fillStyle = alpha(P.hi, tw);
+    const x = snap(sx * W + drift);
+    const y = snap(sy * horizon * 0.75);
     ctx.fillRect(x, y, px, px);
     if (ph > 5) { ctx.fillRect(x - px, y, px * 3, px); ctx.fillRect(x, y - px, px, px * 3); }
   }
 
-  if (e.rain) {
-    // Slow falling code, just a few dots.
-    for (let i = 0; i < 26; i++) {
-      const x = Math.round(((i * 0.618 * W) % W) / (px * 2)) * px * 2;
-      const fall = ((S.time * (14 + (i % 5) * 6) + i * 37) % (horizon + 40)) - 20;
-      for (let k = 0; k < 4; k++) {
-        ctx.fillStyle = alpha(P.accent, 0.5 - k * 0.12);
-        ctx.fillRect(x, Math.round((fall - k * px * 3) / px) * px, px, px * 2);
+  // The striped sun: bright on top, warming down, sliced by sky in its lower half.
+  const r = unit * 0.17;
+  const cx = W / 2 + drift * 2;
+  const cy = horizon - unit * 0.13;
+  const step = px * 2;
+  for (let y = -r; y <= r; y += step) {
+    const yy = snap(cy + y);
+    if (yy >= horizon) break;
+    const k = Math.round(y / step);
+    if (y > -r * 0.1 && k % 3 === 0) continue;
+    const t = (y + r) / (2 * r);
+    const half = Math.sqrt(Math.max(0, r * r - y * y));
+    ctx.fillStyle = t < 0.3 ? P.bright : t < 0.55 ? P.line : t < 0.8 ? P.accent : P.lineDeep;
+    ctx.fillRect(snap(cx - half), yy, snap(half * 2), step);
+  }
+
+  drawHills(ctx, e.far, e.hills, P.far, -S.cam * G.laneW * 0.1, 1);
+  drawHills(ctx, e.near, e.hills, P.near, -S.cam * G.laneW * 0.22, 0);
+}
+
+// One row of hills, built a pixel row at a time: mesas narrow toward a flat top, peaks to a
+// point, domes round off, and a city is blocks with lit windows.
+function drawHills(ctx, shapes, kind, color, off, far) {
+  const { W, H, horizon, px } = G;
+  const span = W + 240;
+  for (const s of shapes) {
+    const h = s.h * H * (kind === 'city' ? 1.3 : 1);
+    const w = s.w * span * (kind === 'city' ? 0.45 : 1);
+    const cx = -120 + s.x * span + off;
+    for (let y = 0; y < h; y += px) {
+      const t = y / h; // 0 at the top
+      const f = kind === 'mesas' ? 0.55 + 0.45 * t
+        : kind === 'peaks' ? 0.04 + 0.96 * t
+          : kind === 'domes' ? Math.sqrt(1 - (1 - t) ** 2)
+            : 1;
+      const half = (w * f) / 2;
+      ctx.fillStyle = color;
+      ctx.fillRect(snap(cx - half), snap(horizon - h + y), snap(half * 2), px);
+    }
+    if (kind === 'city') {
+      // Windows, some lit, the same ones every time.
+      const lit = rng(s.seed);
+      ctx.fillStyle = alpha(P.bright, far ? 0.35 : 0.6);
+      for (let y = horizon - h + px * 3; y < horizon - px * 3; y += px * 4) {
+        for (let x = cx - w / 2 + px * 2; x < cx + w / 2 - px * 2; x += px * 3) {
+          if (lit() < 0.35) ctx.fillRect(snap(x), snap(y), px, px * 2);
+        }
       }
     }
-  }
-
-  const cx = W / 2 + drift * 2;
-  const u = G.unit;
-  if (e.sky === 'sun') pixelDisc(ctx, cx, horizon - u * 0.01, u * 0.13, P.lineDeep, () => true, horizon);
-  if (e.sky === 'scan') pixelDisc(ctx, cx, horizon - u * 0.03, u * 0.12, P.accent, (row) => ((row % 3) + 3) % 3 !== 2, horizon);
-  if (e.sky === 'moon') pixelDisc(ctx, cx + u * 0.2, horizon - H * 0.18, u * 0.06, P.accent);
-  if (e.sky === 'planet') {
-    const py = horizon - H * 0.17;
-    const pr = u * 0.08;
-    // Back half of the ring, planet, front half of the ring.
-    ring(ctx, cx - u * 0.16, py, pr * 2, pr * 0.5, P.line, true);
-    pixelDisc(ctx, cx - u * 0.16, py, pr, P.accent);
-    ring(ctx, cx - u * 0.16, py, pr * 2, pr * 0.5, P.line, false);
-  }
-
-  // One stepped ridge, the page colour with a frame-coloured edge.
-  const step = (W + 120) / (e.ridge.length - 1);
-  const top = H * 0.09;
-  const off = -S.cam * G.laneW * 0.2;
-  for (let k = 0; k < e.ridge.length - 1; k++) {
-    const x0 = Math.round((-60 + k * step + off) / px) * px;
-    const x1 = Math.round((-60 + (k + 1) * step + off) / px) * px;
-    const y = Math.round((horizon - e.ridge[k] * top) / (px * 2)) * px * 2;
-    ctx.fillStyle = P.bg;
-    ctx.fillRect(x0, y, x1 - x0, horizon - y);
-    ctx.fillStyle = P.rule;
-    ctx.fillRect(x0, y, x1 - x0, px);
-    const yn = Math.round((horizon - e.ridge[k + 1] * top) / (px * 2)) * px * 2;
-    ctx.fillRect(x1 - px, Math.min(y, yn), px, Math.abs(yn - y) + px);
-  }
-}
-function ring(ctx, cx, cy, rx, ry, color, back) {
-  const px = G.px * 2;
-  ctx.fillStyle = color;
-  for (let a = 0; a < Math.PI * 2; a += 0.05) {
-    const s = Math.sin(a);
-    if ((s < 0) !== back) continue;
-    ctx.fillRect(Math.round((cx + Math.cos(a) * rx) / px) * px, Math.round((cy + s * ry) / px) * px, px, G.px);
   }
 }
 
 function drawRoad(ctx) {
-  const { W, H, horizon, laneW } = G;
-  ctx.fillStyle = P.bg;
+  const { W, H, horizon, laneW, px } = G;
+  ctx.fillStyle = P.ground;
   ctx.fillRect(0, horizon, W, H - horizon);
 
   const off = ((S.dist % (SEG * 2)) + SEG * 2) % (SEG * 2);
@@ -662,31 +768,38 @@ function drawRoad(ctx) {
     if (yf > H) continue;
     segs.push({ pf, pn, yf, yn: yAt(pn), par: k & 1 });
   }
+  // Ground in passing bands, with fine streaks like the desert in the reference.
   for (const s of segs) {
-    if (s.par) { ctx.fillStyle = P.bg2; ctx.fillRect(0, s.yf, W, s.yn - s.yf + 1); }
+    if (s.par) { ctx.fillStyle = P.ground2; ctx.fillRect(0, s.yf, W, s.yn - s.yf + 1); }
   }
+  ctx.fillStyle = alpha(P.deep, 0.14);
+  for (let y = horizon + px * 2; y < H; y += px * 3) ctx.fillRect(0, snap(y), W, px);
+  // A dithered haze where the ground meets the hills.
+  ctx.fillStyle = P.far;
+  for (let x = 0; x < W; x += px * 2) ctx.fillRect(x, horizon, px, px);
+  for (let x = px; x < W; x += px * 4) ctx.fillRect(x, horizon + px, px, px);
+
   for (const s of segs) {
     const cf = xAt(0, s.pf);
     const cn = xAt(0, s.pn);
-    quad(ctx, cf, s.yf, laneW * 1.5 * s.pf, cn, s.yn + 1, laneW * 1.5 * s.pn, P.deep);
-    // Road edges in the frame colour, lane dashes in the quiet rule colour.
-    for (const edge of [-1.5, 1.5]) {
-      quad(ctx, xAt(edge, s.pf), s.yf, Math.max(1, laneW * 0.035 * s.pf), xAt(edge, s.pn), s.yn + 1, Math.max(1, laneW * 0.035 * s.pn), P.line);
+    quad(ctx, cf, s.yf, laneW * 1.55 * s.pf, cn, s.yn + 1, laneW * 1.55 * s.pn, s.par ? P.road2 : P.road);
+    // Edge stripes in two alternating colours, and dashes down the lanes.
+    const edge = s.par ? P.line : P.hi;
+    for (const side of [-1, 1]) {
+      quad(ctx, xAt(side * 1.42, s.pf), s.yf, Math.max(1, laneW * 0.06 * s.pf), xAt(side * 1.42, s.pn), s.yn + 1, Math.max(1, laneW * 0.06 * s.pn), edge);
     }
     if (s.par === 0) {
       for (const l of [-0.5, 0.5]) {
-        quad(ctx, xAt(l, s.pf), s.yf, Math.max(0.5, laneW * 0.022 * s.pf), xAt(l, s.pn), s.yn, Math.max(0.5, laneW * 0.022 * s.pn), P.rule);
+        quad(ctx, xAt(l, s.pf), s.yf, Math.max(0.5, laneW * 0.025 * s.pf), xAt(l, s.pn), s.yn, Math.max(0.5, laneW * 0.025 * s.pn), mix(P.hi, P.line, 0.5));
       }
     }
   }
-  ctx.fillStyle = P.rule;
-  ctx.fillRect(0, horizon, W, G.px);
 }
 
 function drawFire(ctx) {
   if (S.fire.length < 2) return;
   const colors = [P.bright, P.line, P.accent, P.hi];
-  for (const wheel of [-0.3, 0.3]) {
+  for (const wheel of [-0.46, 0.46]) {
     for (let i = 1; i < S.fire.length; i++) {
       const a = S.fire[i - 1];
       const b = S.fire[i];
@@ -734,6 +847,27 @@ function blit(ctx, def, x, y, p) {
   ctx.drawImage(def.img, Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h));
 }
 
+function drawCar(ctx, cx) {
+  // Blinks while it shakes off a bump.
+  if (S.invuln > 0 && Math.floor(S.time * 14) % 2) return;
+  const spr = S.speed > 1 && Math.floor(S.dist * 3) % 2 ? SPR.carB : SPR.carA;
+  const w = G.carW;
+  const h = spr.img.height * G.carPx;
+  const tilt = ((S.lane - S.carLane) * 7 * Math.PI) / 180;
+  const jig = S.speed > 1 ? Math.round(Math.sin(S.time * 40) * 0.6) : 0;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(G.playerY));
+  ctx.rotate(tilt);
+  ctx.fillStyle = alpha(P.ink, 0.45);
+  ctx.fillRect(Math.round(-w * 0.46), -Math.round(G.carPx), Math.round(w * 0.92), Math.round(G.carPx * 3));
+  if (S.warp && S.warp.t < 1.6) {
+    ctx.shadowColor = P.accent;
+    ctx.shadowBlur = 18;
+  }
+  ctx.drawImage(spr.img, Math.round(-w / 2), Math.round(-h + jig), Math.round(w), Math.round(h));
+  ctx.restore();
+}
+
 function drawSparks(ctx, amount, box) {
   const n = Math.floor(amount * 6);
   for (let i = 0; i < n; i++) {
@@ -775,15 +909,11 @@ function render() {
   const sorted = [...S.objs].sort((a, b) => b.z - a.z);
   for (const o of sorted) drawObj(o.z < -0.15 ? fctx : wctx, o);
 
-  // The car is an <img>, so its own SVG animation keeps running.
   const cx = xAt(S.carLane, 1);
-  const tilt = (S.lane - S.carLane) * 9;
-  const jig = S.speed > 1 ? Math.sin(S.time * 40) * 0.6 : 0;
-  const left = cx - G.carW / 2 + ox;
-  const top = G.playerY - G.carH * (80 / 104) + jig + oy;
-  car.style.transform = `translate(${left}px, ${top}px) rotate(${tilt}deg)`;
+  const left = cx - G.carW / 2;
+  drawCar(wctx, cx);
 
-  const box = { x: left + G.carW * 0.15, y: top + G.carH * 0.08, w: G.carW * 0.7, h: G.carH * 0.68 };
+  const box = { x: left, y: G.playerY - G.carPx * 26, w: G.carW, h: G.carPx * 22 };
   if (S.mode === 'play') {
     const charge = S.warp ? (S.warp.t < 0.9 ? 1 + S.warp.t * 2 : Math.max(0, 1.5 - (S.warp.t - 0.9))) : S.mph >= 76 ? (S.mph - 74) / 14 : 0;
     if (charge > 0) drawSparks(fctx, charge, box);
@@ -811,11 +941,26 @@ function render() {
   }
   fctx.globalAlpha = 1;
 
+  // Glitching out: slices of the picture slip sideways, bars of the era's colours flicker
+  // across, and it all whites out just before the chat takes over.
   let flash = 0;
   if (S.warp) {
     const t = S.warp.t;
-    flash = t < 0.9 ? Math.max(0, (t - 0.6) / 0.3) : Math.max(0, 1 - (t - 0.9) / 0.7);
-    if (reduceMotion) flash *= 0.5;
+    const k = Math.max(0, Math.min(1, (t - 0.6) / 0.8));
+    if (k > 0 && !reduceMotion) {
+      for (let i = 0; i < 4 + k * 14; i++) {
+        const y = Math.random() * H;
+        const h = 4 + Math.random() * 40 * k;
+        const dx = (Math.random() - 0.5) * 120 * k;
+        fctx.drawImage(world, 0, y * dpr, W * dpr, h * dpr, dx, y, W, h);
+      }
+      for (let i = 0; i < k * 6; i++) {
+        fctx.fillStyle = alpha(pick([P.accent, P.line, P.bright, P.glow]), 0.35 + Math.random() * 0.3);
+        fctx.fillRect(0, Math.random() * H, W, 2 + Math.random() * 6);
+      }
+    }
+    flash = t < 0.9 ? Math.max(0, (t - 0.6) / 0.3) * 0.5 : Math.max(0, (t - 1.2) / (WARP_OUT - 1.2));
+    if (reduceMotion) flash = Math.max(0, (t - 1) / (WARP_OUT - 1));
   }
   if (flash > 0) {
     fctx.fillStyle = alpha(P.hi, flash);
@@ -845,17 +990,18 @@ window.addEventListener('keydown', (ev) => {
   else if (k === 'ArrowRight' || k === 'd' || k === 'D') { move(1); ev.preventDefault(); }
   else if (k === 'p' || k === 'P' || k === 'Escape') togglePause();
   else if (k === 'm' || k === 'M') toggleMute();
-  else if ((k === ' ' || k === 'Enter') && (S.mode === 'title' || S.mode === 'over')) { ev.preventDefault(); start(); }
+  else if (k === 'c' || k === 'C') location.href = chatUrl();
+  else if ((k === ' ' || k === 'Enter') && S.mode === 'title') { ev.preventDefault(); start(); }
   else if ((k === ' ' || k === 'Enter') && S.mode === 'paused') { ev.preventDefault(); togglePause(); }
 });
 
 let touch = null;
 stage.addEventListener('pointerdown', (ev) => {
-  if (ev.target.closest('button')) return;
+  if (ev.target.closest('button, a')) return;
   touch = { x: ev.clientX, y: ev.clientY };
 });
 stage.addEventListener('pointerup', (ev) => {
-  if (!touch || ev.target.closest('button')) { touch = null; return; }
+  if (!touch || ev.target.closest('button, a')) { touch = null; return; }
   const dx = ev.clientX - touch.x;
   touch = null;
   if (S.mode === 'title' || S.mode === 'over') return;
@@ -872,13 +1018,13 @@ function toggleMute() {
 }
 $('muteBtn').addEventListener('click', toggleMute);
 $('startBtn').addEventListener('click', start);
-$('againBtn').addEventListener('click', start);
+$('landNow').addEventListener('click', () => { location.href = chatUrl(); });
 $('resumeBtn').addEventListener('click', togglePause);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'play') togglePause(); });
 
 // ---------- Boot ----------
 resize();
-setEra(0);
+setEra(HOME);
 fillScenery();
 if (best) $('bestTitle').textContent = `best ${best}`;
 $('startBtn').focus();

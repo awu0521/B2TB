@@ -33,6 +33,7 @@ export const state = {
   // session is used as-is; streaming, status and quietSince only exist while live.
   messages: [],
   run: null,       // AbortController while a reply is streaming
+  gameEra: null,   // the year the minigame (public/game/) sent us back from, until the chat turns to it
 };
 
 // Set a persisted field and mirror it to localStorage (null forgets it).

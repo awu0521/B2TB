@@ -66,16 +66,43 @@ async function enterChat(providerId) {
   show('chat');
 }
 
+// The minigame links back as /?era=<year> after the car has jumped through time. Take the
+// year out of the address bar (a reload should not travel again) and keep it for showChat.
+function takeGameEra() {
+  const url = new URL(location.href);
+  const era = url.searchParams.get('era');
+  if (!era) return null;
+  url.searchParams.delete('era');
+  history.replaceState(null, '', url);
+  return era;
+}
+
 async function boot() {
+  state.gameEra = takeGameEra();
   if (state.era) setTheme(state.era); // the remembered era's look, before the server has answered
   initLogin({ onEnter: enterChat });
   initChat({ onLeave: () => show('login') });
   initWelcome({ onTravel: travelFromWelcome });
   initBackdrop($('#backdrop'));
-  // The welcome screen needs nothing from the server, so it shows at once.
-  show('welcome');
   ready = Promise.all([api.getProviders().catch(() => []), loadEras()])
     .then(([providers]) => { state.providers = providers; });
+  // Back from the minigame: no welcome screen, straight into the year it brought back.
+  if (state.gameEra) return returnFromGame();
+  // The welcome screen needs nothing from the server, so it shows at once.
+  show('welcome');
+}
+
+// The chat turns to the game's year itself (arriveFromGame in chat.js); signed out, there is no
+// trip to show, so the year simply becomes the dial's and sign-in comes first.
+async function returnFromGame() {
+  await ready;
+  if (providerById(state.provider)?.loggedIn) return enterChat(state.provider);
+  if (state.eras.some((era) => era.id === state.gameEra)) {
+    remember('era', state.gameEra);
+    setTheme(state.era);
+  }
+  state.gameEra = null;
+  show('login');
 }
 
 boot();

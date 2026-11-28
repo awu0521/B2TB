@@ -243,6 +243,19 @@
       <div id="warp-flash" class="warp-flash"></div>
       <p id="warp-years" class="warp-years"></p>
     </div>
+
+    <!-- Now and then a time machine glitches into the chat (glitch.js); yes opens the minigame. -->
+    <div id="glitch" class="glitch" hidden>
+      <div class="glitch-card" role="alertdialog" aria-modal="true" aria-labelledby="glitch-title" aria-describedby="glitch-note">
+        <div id="glitch-bot" class="glitch-bot"></div>
+        <p id="glitch-title" class="glitch-title" data-say="glitchTitle"></p>
+        <p id="glitch-note" class="glitch-note" data-say="glitchNote"></p>
+        <div class="glitch-actions">
+          <button id="glitch-go" class="big-btn glitch-go" type="button"><span class="big-btn-label" data-say="glitchGo"></span></button>
+          <button id="glitch-stay" class="btn" type="button" data-say="glitchStay"></button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- Screen readers get whole bot replies here instead of every streamed fragment. -->

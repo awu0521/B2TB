@@ -8,6 +8,7 @@ import { state, remember, providerById, eraById, say, sayWith } from './store.js
 import { renderMarkdown } from './markdown.js';
 import { $, h, icon, mascot, setTheme } from './dom.js';
 import { initHistory, refreshHistory, renderHistory } from './history.js';
+import { initGlitch, scheduleGlitch } from './glitch.js';
 
 const RENDER_INTERVAL_MS = 30;   // streamed deltas are painted at most this often
 const NEAR_BOTTOM_PX = 40;
@@ -68,6 +69,7 @@ export function initChat(options) {
   $('#btn-scrim').addEventListener('click', toggleSidebar);
   // "Toggled" means the opposite thing on each side of the breakpoint, so crossing it starts afresh.
   NARROW.addEventListener('change', () => document.body.classList.remove('sidebar-toggled'));
+  initGlitch();
   initHistory({
     onOpen: openSession,
     onDeleted: (id) => { if (id === state.sessionId) newChat(); },
@@ -81,7 +83,16 @@ export async function showChat() {
   refreshHistory();
   if (state.sessionId) await openSession(state.sessionId, { travel: false });
   else renderTranscript();
+  arriveFromGame();
+  scheduleGlitch();
   $('#input').focus();
+}
+
+// Back from the minigame: the dial turns to the year the car drove to, with the usual trip.
+function arriveFromGame() {
+  const era = state.gameEra;
+  state.gameEra = null;
+  if (era && state.eras.some((e) => e.id === era)) setEra(era);
 }
 
 // ---------- Sidebar ----------
