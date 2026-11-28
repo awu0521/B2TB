@@ -1,0 +1,779 @@
+/* Back to the Bot — retro pixel terminal.
+   Sections: 1 tokens · 2 eras · 3 base · 4 pixel parts · 5 login · 6 app layout
+             7 transcript · 8 message content · 9 composer · 10 chat list
+             11 CRT + motion · 12 small screens */
+
+/* ---------- 1. Tokens ---------- */
+:root {
+  --font-body: 'VT323', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-display: 'Press Start 2P', var(--font-body);
+
+  /* Stepped corners for filled shapes (3px steps). */
+  --notch: polygon(
+    6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 3px 6px, 3px 3px, 6px 3px);
+
+  --side: 56px;            /* avatar column in the transcript */
+  --pad: 16px;             /* page gutter */
+  --sidebar: 320px;        /* chat list */
+  --column: 920px;         /* widest the conversation and composer get */
+  --bot: min(240px, 32dvh); /* the era's bot on an empty chat, and in the portal */
+}
+
+/* ---------- 2. Eras ---------- */
+/* The time dial sets data-era on <html> (setTheme in dom.js). Every era is the same screen in
+   its own palette, so colours are named for the job they do. Besides the palette an era has a
+   glow, a small pixel mark (status dot, list bullets) and the four colours of the 9×9
+   stepped-corner frame (a border-image, slice 3; an image cannot read a custom property, so
+   each is spelled out). Its thinking indicator is in section 7.
+   Keep --bg at or just above #1e161d in every channel: the login logo has a dark plum
+   background of its own, which only vanishes under `lighten` on a page that is no darker.
+   The palette colours are registered as colours so that they fade from one era's to the
+   next rather than snapping, and each era also turns the sunset-coloured portal GIF to its
+   own hue (--warp-hue). */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #1f171c; }
+@property --bg-deep { syntax: '<color>'; inherits: true; initial-value: #150f13; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #1c1213; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #f2a45e; }
+@property --line-deep { syntax: '<color>'; inherits: true; initial-value: #e98a52; }
+@property --bright { syntax: '<color>'; inherits: true; initial-value: #fcc37e; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #f2cba0; }
+@property --text-hi { syntax: '<color>'; inherits: true; initial-value: #fce5c0; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #e07a55; }
+@property --danger { syntax: '<color>'; inherits: true; initial-value: #ff7a66; }
+@property --second { syntax: '<color>'; inherits: true; initial-value: #8c4a34; }
+@property --rule { syntax: '<color>'; inherits: true; initial-value: #6b3f3c; }
+@property --dim { syntax: '<color>'; inherits: true; initial-value: #b5957f; }
+@property --warp-hue { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+:root {
+  transition: 0.4s ease-in-out;
+  transition-property: --bg, --bg-deep, --ink, --line, --line-deep, --bright, --text, --text-hi,
+    --accent, --danger, --second, --rule, --dim, --warp-hue;
+}
+:root { /* 1885 Old West: sunset, sepia and leather. Also the look before an era is known. */
+  --bg: #1f171c;
+  --bg-deep: #150f13;
+  --ink: #1c1213;     /* text on a filled shape */
+  --line: #f2a45e;    /* frames and buttons */
+  --line-deep: #e98a52;
+  --bright: #fcc37e;  /* robot, cursor, code */
+  --text: #f2cba0;    /* body text */
+  --text-hi: #fce5c0;
+  --accent: #e07a55;  /* names, labels, dividers */
+  --danger: #ff7a66;  /* errors */
+  --second: #8c4a34;  /* the second big button */
+  --rule: #6b3f3c;    /* dashed rules, quiet frames */
+  --dim: #b5957f;     /* secondary text, 4.5:1+ on --bg */
+  --warp-hue: 0deg;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM3 1h1v1h-1zM0 2h7v1h-7zM1 3h5v1h-5zM2 4h3v1h-3zM1 5h2v1h-2zM4 5h2v1h-2zM1 6h1v1h-1zM5 6h1v1h-1z'/%3E%3C/svg%3E"); /* sheriff star */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2a45e' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fce5c0' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e07a55' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236b3f3c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='1955'] { /* 1955 Atomic Age: mint and cream with cherry red on deep blue-green. */
+  --bg: #1e2e31;
+  --bg-deep: #142124;
+  --ink: #10201f;
+  --line: #7fd8c4;
+  --line-deep: #4db6a6;
+  --bright: #f6d98c;
+  --text: #f1e6ca;
+  --text-hi: #fff7e2;
+  --accent: #ff6f61;
+  --danger: #ff8f7c;
+  --second: #a8323f;
+  --rule: #35605f;
+  --dim: #92b3ac;
+  --warp-hue: 140deg;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM2 2h3v1h-3zM0 3h7v1h-7zM2 4h3v1h-3zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1z'/%3E%3C/svg%3E"); /* atomic starburst */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%237fd8c4' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff7e2' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff6f61' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2335605f' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='1985'] { /* 1985 Arcade: magenta and cyan neon on deep indigo, with more glow. */
+  --bg: #1e1838;
+  --bg-deep: #130e27;
+  --ink: #150b28;
+  --line: #4be3f2;
+  --line-deep: #38b6f5;
+  --bright: #fff07a;
+  --text: #dcd7ff;
+  --text-hi: #f6f3ff;
+  --accent: #ff62d4;
+  --danger: #ff6b81;
+  --second: #9d2a92;
+  --rule: #4d3d94;
+  --dim: #a59dcf;
+  --warp-hue: 285deg;
+  --glow: 0 0 4px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 14px var(--accent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM0 3h7v1h-7zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z'/%3E%3C/svg%3E"); /* gem */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%234be3f2' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f3ff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff62d4' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%234d3d94' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+
+/* ---------- 3. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font: 24px/1.25 var(--font-body);
+  /* UI chrome is all caps; message content opts out with .content. */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  -webkit-font-smoothing: none;
+  overflow-wrap: anywhere;
+}
+
+/* Text written by the user, the model or a tool keeps its own case. */
+.content { text-transform: none; letter-spacing: 0.02em; }
+
+h1, h2, h3, h4, p, fieldset, legend { margin: 0; padding: 0; border: 0; font: inherit; }
+button, textarea, input, code, pre { font: inherit; letter-spacing: inherit; color: inherit; }
+button { text-transform: inherit; cursor: pointer; }
+a { color: var(--bright); text-underline-offset: 3px; }
+a:hover { color: var(--text-hi); }
+img, svg { display: block; }
+
+:focus-visible { outline: 3px solid var(--text-hi); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.noscript { padding: 24px; text-align: center; }
+
+/* ---------- 4. Pixel parts ---------- */
+.icon { width: 1em; height: 1em; }
+.icon-defs { position: absolute; } /* the <symbol> sheet in index.html takes no space */
+
+/* The era's pixel mark, painted in the current text colour. */
+.badge::before, .md ul > li::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: var(--mark) center / contain no-repeat;
+}
+
+/* Small outlined button used across the chrome. */
+.btn {
+  display: inline-block;
+  padding: 0 8px;
+  text-decoration: none;
+  border: 6px solid transparent;
+  border-image: var(--frame-line) 3 / 6px;
+  background: none;
+  color: var(--line);
+  font-size: 20px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--line); color: var(--ink); }
+.btn:active { transform: translateY(2px); }
+.btn-danger { border-image-source: var(--frame-accent); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); }
+
+/* ---------- 5. Login ---------- */
+/* A split screen: sign-in on the left, the era's bot in its portal on the right. */
+.login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; }
+.login-panel {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 32px clamp(20px, 4vw, 56px);
+}
+
+/* The banner art has a window frame (and its three buttons) drawn around the logo. This
+   shows the part of the 2000×667 image from (230, 75) to (1810, 600): the logo alone. */
+.login-logo { position: relative; aspect-ratio: 1580 / 525; overflow: hidden; }
+.login-logo img { position: absolute; left: -14.56%; top: -14.29%; width: 126.58%; height: auto; mix-blend-mode: lighten; }
+
+.mascot-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-left: 4px solid var(--line);
+  background: var(--bg-deep);
+}
+.sparkle { image-rendering: pixelated; filter: hue-rotate(var(--warp-hue)); }
+/* On the login screen the portal fills its half; the time-travel one is in section 6. */
+.mascot-stage .sparkle { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mascot-spot { position: relative; width: min(72%, 64dvh); }
+.mascot-spot .icon { width: 100%; height: auto; aspect-ratio: 17 / 13; color: var(--bright); }
+
+/* An era's bot (mascot() in dom.js). All bot art is square, and says so here so that the
+   layout is the same before the image has loaded as after. */
+.mascot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  /* The art's outline is as dark as the page; a faint rim keeps the silhouette. */
+  filter: drop-shadow(0 0 1px var(--rule)) drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  animation: bob 1.4s steps(2, jump-none) infinite;
+}
+
+.login-heading {
+  font: 15px/1.5 var(--font-display);
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-shadow: var(--glow);
+}
+.login-note { font-size: 19px; line-height: 1.2; color: var(--dim); }
+
+.providers { display: grid; gap: 14px; min-height: 170px; align-content: start; }
+.providers-status { color: var(--dim); }
+.providers-status .btn { margin-top: 10px; }
+
+.provider { display: grid; gap: 6px; }
+
+.big-btn {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 20px 20px;
+  border: 0;
+  background: var(--line);
+  color: var(--ink);
+  text-align: left;
+  clip-path: var(--notch);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.22);
+}
+.provider-openai .big-btn { background: var(--second); color: var(--text-hi); }
+.big-btn:hover { filter: brightness(1.12); }
+.big-btn:active { transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28); }
+/* clip-path would cut off a normal outline, so draw the focus ring inside. */
+.big-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--text-hi); }
+.big-btn-label { font: 15px/1.4 var(--font-display); letter-spacing: 0; }
+.big-btn-status { font-size: 21px; line-height: 1; }
+
+/* Waiting-for-sign-in and CLI-missing panels share a frame. */
+.provider-panel {
+  display: grid;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  border: 9px solid transparent;
+  border-image: var(--frame-line) 3 / 9px;
+  font-size: 21px;
+  line-height: 1.15;
+}
+.provider-openai .provider-panel { border-image-source: var(--frame-accent); }
+.provider-panel-title { display: flex; align-items: center; gap: 10px; color: var(--bright); }
+.provider-panel-title .cursor { flex: none; margin: 0; }
+.provider-panel .content { color: var(--dim); }
+.provider-panel code {
+  display: block;
+  padding: 4px 8px;
+  background: var(--bg-deep);
+  color: var(--text-hi);
+  text-transform: none;
+  letter-spacing: 0;
+  user-select: all;
+}
+.provider-panel-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.provider-problem { color: var(--danger); font-size: 20px; }
+
+/* ---------- 6. App layout: sidebar + chat ---------- */
+.app {
+  /* Fills the viewport: only the transcript and the chat list scroll. */
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+}
+/* The menu button flips the sidebar from its default: open on wide screens, closed on
+   narrow ones (section 12). */
+.sidebar-toggled .app { grid-template-columns: minmax(0, 1fr); }
+.sidebar-toggled .sidebar { display: none; }
+.scrim { display: none; }
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 12px 12px;
+  border-right: 4px solid var(--line);
+  background: var(--bg-deep);
+  font-size: 20px;
+}
+.sidebar-head { display: grid; gap: 10px; padding: 0 4px 4px; }
+.app-title {
+  color: var(--accent);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: var(--glow);
+}
+.stripe { width: 100%; height: 12px; }
+/* Nine steps across the era's palette, dark to bright. (Selected from the row itself: the
+   rows on screen are <use> copies, which do not see ancestors outside the copied group.) */
+#stripe-row > rect:nth-child(1) { fill: color-mix(in srgb, var(--rule) 60%, var(--bg)); }
+#stripe-row > rect:nth-child(2) { fill: var(--rule); }
+#stripe-row > rect:nth-child(3) { fill: color-mix(in srgb, var(--rule), var(--second)); }
+#stripe-row > rect:nth-child(4) { fill: var(--second); }
+#stripe-row > rect:nth-child(5) { fill: color-mix(in srgb, var(--second), var(--accent)); }
+#stripe-row > rect:nth-child(6) { fill: var(--accent); }
+#stripe-row > rect:nth-child(7) { fill: color-mix(in srgb, var(--accent), var(--line-deep)); }
+#stripe-row > rect:nth-child(8) { fill: var(--line-deep); }
+#stripe-row > rect:nth-child(9) { fill: var(--line); }
+[data-era='1985'] .stripe { filter: drop-shadow(0 0 5px var(--accent)); }
+
+.btn-block { display: block; width: 100%; padding: 4px 8px; text-align: left; }
+.sidebar-label { padding: 6px 4px 0; color: var(--dim); font-size: 18px; letter-spacing: 0.12em; }
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--rule);
+}
+
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  border-bottom: 2px dashed var(--rule);
+  font-size: 20px;
+}
+.btn-menu { flex: none; padding: 3px 4px; }
+.btn-menu .icon { width: 20px; height: 20px; }
+
+.dial { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.dial legend { float: left; color: var(--dim); }
+.dial-era { margin-left: auto; }
+.dial-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.dial-option { position: relative; cursor: pointer; }
+.dial-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.dial-option span {
+  display: block;
+  padding: 0 8px;
+  border: 6px solid transparent;
+  border-image: var(--frame-rule) 3 / 6px;
+  color: var(--dim);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.dial-name { font-size: inherit; }
+.dial-option:hover span { color: var(--text-hi); }
+.dial-option input:checked + span {
+  border-image-source: var(--frame-line);
+  background: var(--line);
+  color: var(--ink);
+}
+.dial-option input:focus-visible + span { outline: 3px solid var(--text-hi); outline-offset: 2px; }
+
+.badge { color: var(--bright); white-space: nowrap; }
+.badge::before { margin-right: 10px; color: var(--accent); }
+
+/* Time-travel transition: timeTravel() in chat.js plays it over the whole screen while the
+   era changes underneath. It is drawn in the era's colours, so it drifts from the old era's
+   palette to the new one's with everything else (section 2). Sits under the CRT overlay. */
+.warp { position: fixed; inset: 0; z-index: 7; overflow: hidden; background: var(--bg); }
+/* The swirl: a square that covers the screen with its eye on the exact middle. Inside it is
+   a strip of frames, one square each, which chat.js steps along. */
+.warp-swirl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(102vw, 102dvh);
+  aspect-ratio: 357 / 358;
+  translate: -50% -50%;
+  overflow: hidden;
+}
+.warp-swirl img { width: auto; max-width: none; height: 100%; }
+/* A bot's layer covers the screen, so turning and shrinking it about its middle carries the
+   bot along a spiral into the eye of the swirl, and back out. The bot itself stands at
+   (--x, --y): chat.js sets that to the spot where the bot stands on the page, so the bot in
+   here sits exactly over the one out there and nothing shifts as the portal opens and
+   closes. With no bot on the page it stands in the eye. */
+.warp-bot { position: absolute; inset: 0; }
+.warp-bot > * { position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: var(--bot); translate: -50% -50%; }
+.warp-bot .icon { height: auto; aspect-ratio: 17 / 13; color: var(--bright); }
+/* A burst of light from the eye, at the moment one bot is gone and the next has yet to come. */
+.warp-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle farthest-corner, var(--text-hi) 0, var(--bright) 22%, transparent 75%);
+}
+.warp-years {
+  position: absolute;
+  inset: auto 0 10dvh;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 16px;
+  background: var(--bg);
+  color: var(--text-hi);
+  font: 26px/1.4 var(--font-display);
+  letter-spacing: 0;
+  text-shadow: 0 0 12px var(--accent);
+  white-space: nowrap;
+}
+
+/* ---------- 7. Transcript ---------- */
+.transcript-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.transcript {
+  height: 100%;
+  overflow-y: auto;
+  /* The scroll area is full width; the conversation sits in a centred column. */
+  padding: 32px max(20px, calc(50% - var(--column) / 2)) 12px;
+  scrollbar-color: var(--rule) transparent;
+}
+.transcript:focus-visible { outline-offset: -3px; }
+.btn-latest { position: absolute; inset: auto 0 8px; width: fit-content; margin: 0 auto; background: var(--bg); }
+
+/* An empty chat: the bot's hello, centred. The bot's name sits on the middle line with the
+   bot above it and the hello below, so the bot stands on the same spot however long each
+   era's hello is (the portal is aimed at that spot, see .warp). */
+.transcript:has(> .welcome) { display: grid; }
+.welcome { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 10px; padding-bottom: 8vh; text-align: center; }
+.welcome-bot { align-self: end; width: var(--bot); margin-bottom: 6px; }
+.welcome-bot .icon { width: 100%; height: auto; aspect-ratio: 17 / 13; color: var(--bright); }
+.welcome-text { color: var(--text-hi); font-size: 32px; line-height: 1.15; }
+
+.msg {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  column-gap: 20px;
+  margin-bottom: 26px;
+}
+.msg-side { display: flex; justify-content: flex-end; color: var(--line); }
+.msg-bot .msg-side .icon { width: 51px; height: 39px; color: var(--bright); margin-top: -2px; }
+.msg-body { padding-left: 20px; border-left: 4px solid transparent; min-width: 0; }
+.msg-bot .msg-body { border-left-color: var(--accent); }
+.msg-name {
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-shadow: var(--glow);
+}
+
+/* The user's own messages: a framed box on the right. */
+.msg-user { display: flex; justify-content: flex-end; }
+.msg-user .msg-body {
+  max-width: 80%;
+  padding: 4px 12px;
+  border: 6px solid transparent;
+  border-image: var(--frame-rule) 3 / 6px;
+  background: var(--bg-deep);
+  color: var(--text-hi);
+  white-space: pre-wrap;
+}
+
+.msg-error .msg-side,
+.msg-error .msg-name { color: var(--danger); }
+.msg-error .msg-body { border-left-color: var(--danger); border-left-style: dashed; }
+.msg-error .content { color: var(--text-hi); }
+.msg-error .btn { margin-top: 8px; }
+
+.msg-note { margin: 0 0 20px; color: var(--dim); font-size: 20px; text-align: center; }
+.msg-body .msg-note { margin: 6px 0 0; text-align: left; }
+
+/* Tool activity: "[ READ ] notes.txt ......... OK" */
+.tool {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  max-width: 64ch;
+  margin: 2px 0;
+  color: var(--dim);
+  font-size: 21px;
+  white-space: nowrap;
+}
+.tool-name { flex: none; color: var(--line); }
+.tool-summary { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tool-dots { flex: 1 1 3ch; min-width: 3ch; height: 0; border-bottom: 3px dotted var(--rule); }
+.tool-status { flex: none; color: var(--bright); }
+.tool-run .tool-status { animation: blink 0.8s steps(1) infinite; }
+.tool-error .tool-status { padding: 0 6px; background: var(--danger); color: var(--ink); }
+.tool-cut .tool-status { color: var(--dim); }
+
+/* Thinking indicator: "<art> PONDERIN'… 12s". The art is four <i> pixels that each era
+   draws and animates its own way; with motion reduced they simply sit there lit. */
+.thinking { display: flex; align-items: center; gap: 12px; margin-top: 4px; color: var(--bright); }
+.thinking-art { flex: none; display: flex; align-items: center; gap: 4px; height: 22px; }
+.thinking-art i { background: currentColor; }
+.thinking-time { flex: none; color: var(--dim); white-space: nowrap; }
+
+/* 1885: a telegraph key tapping dots and dashes down the wire. */
+[data-era='1885'] .thinking-art::before { /* the key: a knob on a lever over a base plate */
+  content: '';
+  width: 18px;
+  height: 14px;
+  margin-right: 4px;
+  border-bottom: 4px solid var(--line-deep);
+  background: linear-gradient(currentColor, currentColor) no-repeat, linear-gradient(currentColor, currentColor) no-repeat;
+  background-size: 6px 4px, 100% 3px;
+  background-position: 100% 0, 0 4px;
+  animation: tap 0.5s steps(1) infinite;
+}
+[data-era='1885'] .thinking-art i { width: 6px; height: 6px; animation: wire 2s steps(1) infinite; }
+[data-era='1885'] .thinking-art i:nth-child(even) { width: 16px; }
+[data-era='1885'] .thinking-art i:nth-child(1) { animation-delay: -2s; }
+[data-era='1885'] .thinking-art i:nth-child(2) { animation-delay: -1.5s; }
+[data-era='1885'] .thinking-art i:nth-child(3) { animation-delay: -1s; }
+[data-era='1885'] .thinking-art i:nth-child(4) { animation-delay: -0.5s; }
+@keyframes tap { 50% { background-position: 100% 3px, 0 7px; } }
+@keyframes wire { 50% { opacity: 0.15; } }
+
+/* 1955: a row of vacuum tubes warming up. */
+[data-era='1955'] .thinking-art { gap: 5px; align-items: flex-end; }
+[data-era='1955'] .thinking-art i {
+  width: 10px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-bottom: 4px solid var(--line-deep);
+  border-radius: 5px 5px 0 0;
+  background: var(--bright);
+  animation: warm 1.6s steps(4) infinite alternate;
+}
+[data-era='1955'] .thinking-art i:nth-child(2) { animation-delay: -0.4s; }
+[data-era='1955'] .thinking-art i:nth-child(3) { animation-delay: -0.8s; }
+[data-era='1955'] .thinking-art i:nth-child(4) { animation-delay: -1.2s; }
+@keyframes warm { from { background-color: transparent; } }
+
+/* 1985: a chunky loading bar filling up, four blocks at a time. */
+[data-era='1985'] .thinking-art {
+  width: 57px;
+  border: 3px solid currentColor;
+  background: repeating-linear-gradient(to right, currentColor 0 9px, transparent 9px 12px) 3px 50% / 48px 10px no-repeat;
+  animation: load 1.6s steps(5, jump-none) infinite;
+}
+[data-era='1985'] .thinking-art i { display: none; }
+@keyframes load { from { background-size: 0 10px; } }
+
+/* ---------- 8. Message content (rendered markdown) ---------- */
+.md { position: relative; padding-left: 2.2ch; }
+.md::before { content: '>'; position: absolute; left: 0; top: 0; }
+.md > * { margin: 0 0 0.6em; }
+.md > :last-child { margin-bottom: 0; }
+.md + .tool, .tool + .md { margin-top: 0.4em; }
+.md h4 { color: var(--bright); letter-spacing: 0.08em; }
+.md strong { color: var(--text-hi); font-weight: normal; text-shadow: 1px 0 0 currentColor; }
+.md em { font-style: normal; color: var(--bright); }
+.md ul, .md ol { padding-left: 3ch; }
+.md ul { list-style: none; }
+.md ul > li::before { margin: 0 1ch 0 -3ch; width: 2ch; color: var(--accent); }
+.md ol > li::marker { color: var(--accent); }
+.md hr { border: 0; border-top: 3px dashed var(--rule); }
+.md code { padding: 0 4px; background: var(--bg-deep); color: var(--bright); }
+.md pre {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 8px 12px;
+  border: 6px solid transparent;
+  border-image: var(--frame-rule) 3 / 6px;
+  background: var(--bg-deep);
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 2;
+}
+.md pre code { padding: 0; background: none; color: var(--text-hi); }
+.md pre[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  margin-bottom: 4px;
+  color: var(--dim);
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* Block cursor: after streamed text, and in the empty prompt. */
+.cursor, .prompt-box.is-empty .prompt-mark::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.95em;
+  margin-left: 0.2em;
+  background: var(--bright);
+  vertical-align: -0.12em;
+  animation: blink 1s steps(1) infinite;
+}
+
+/* ---------- 9. Composer ---------- */
+/* Lines up with the conversation column above it. */
+.composer {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  max-width: calc(var(--column) + 40px);
+  margin: 0 auto;
+  padding: 10px 20px 16px;
+}
+.prompt-box {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 9px solid transparent;
+  border-image: var(--frame-line) 3 / 9px;
+  cursor: text;
+}
+.prompt-box:focus-within { border-image-source: var(--frame-hi); }
+.prompt-mark { flex: none; color: var(--bright); white-space: nowrap; }
+.prompt-box.is-empty .prompt-mark::after { margin-left: 12px; }
+.prompt-box textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 6.25em; /* five lines, then scroll */
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--text-hi);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  caret-color: var(--bright);
+  caret-shape: block;
+}
+.prompt-box.is-empty textarea { caret-color: transparent; }
+.prompt-box textarea::placeholder { color: var(--dim); opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 82px;
+  min-height: 64px;
+  border: 9px solid transparent;
+  border-image: var(--frame-line) 3 / 9px;
+  background: none;
+  color: var(--line-deep);
+}
+.send .icon { width: 39px; height: 36px; }
+.send:hover { background: var(--line); color: var(--ink); }
+.send:active .icon { transform: translate(2px, -2px); }
+.send.is-stop { border-image-source: var(--frame-accent); color: var(--danger); }
+.send.is-stop:hover { background: var(--danger); color: var(--ink); }
+
+/* ---------- 10. Chat list (sidebar) ---------- */
+.session-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; scrollbar-color: var(--rule) transparent; }
+.session-status { padding: 8px; color: var(--dim); }
+
+.session { display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+.session:hover, .session:focus-within, .session.is-current { background: color-mix(in srgb, var(--line) 12%, transparent); }
+.session-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session.is-current .session-title { color: var(--text-hi); }
+.session-meta { color: var(--dim); font-size: 16px; line-height: 1.1; }
+/* Delete shows up for the row being pointed at; always on touch screens, which cannot hover. */
+.session-delete { visibility: hidden; font-size: 16px; }
+.session:hover .session-delete, .session:focus-within .session-delete { visibility: visible; }
+@media (hover: none) { .session-delete { visibility: visible; } }
+.session-confirm { display: flex; align-items: center; gap: 4px; flex: none; color: var(--danger); font-size: 18px; }
+.session-confirm .btn { font-size: 16px; padding: 0 4px; }
+
+/* ---------- 11. CRT + motion ---------- */
+/* Scanlines and a soft vignette over everything; purely decorative. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.16) 2px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* A GIF can't be paused from CSS, so the sparkles sit this one out. */
+  .sparkle { display: none; }
+}
+
+/* ---------- 12. Small screens ---------- */
+@media (max-width: 760px) {
+  :root { --side: 38px; --pad: 6px; }
+  body { font-size: 21px; }
+
+  /* Stacked: the bot in its portal on top, sign-in below. */
+  .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34dvh auto; }
+  .login-panel { align-content: start; gap: 12px; padding: 14px 14px 20px; }
+  .mascot-stage { order: -1; border-left: 0; border-bottom: 4px solid var(--line); }
+  .mascot-spot { width: min(46vw, 27dvh); }
+  .login-heading { font-size: 12px; }
+  .big-btn-label { font-size: 12px; }
+
+  /* The sidebar becomes an overlay, closed until the menu button opens it. */
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+  .sidebar-toggled .sidebar {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    width: min(var(--sidebar), 86vw);
+  }
+  .sidebar-toggled .scrim { display: block; position: fixed; inset: 0; z-index: 5; border: 0; background: rgba(12, 6, 12, 0.72); }
+  .warp-years { font-size: 16px; }
+  .dial-era { margin-left: 0; }
+
+  .topbar { padding: 6px; font-size: 18px; }
+  .dial-options { gap: 4px; }
+  .dial-name { display: none; } /* years only */
+  /* Save a row: the dial's legend stays for screen readers only. */
+  .dial legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .btn { font-size: 18px; padding: 0 5px; }
+  .welcome-text { font-size: 24px; }
+
+  .transcript { padding: 18px 8px 8px; }
+  .msg { column-gap: 8px; margin-bottom: 18px; }
+  .msg-bot .msg-side .icon { width: 34px; height: 26px; margin-top: 0; }
+  .msg-body { padding-left: 10px; border-left-width: 3px; }
+  .msg-user .msg-body { max-width: 92%; padding: 2px 8px; }
+  .md { padding-left: 1.8ch; }
+  .md pre { font-size: 19px; padding: 6px 8px; }
+  .tool { font-size: 19px; }
+
+  .composer { gap: 8px; padding: 6px; }
+  .prompt-box { padding: 6px 8px; gap: 8px; border-width: 6px; border-image-width: 6px; }
+  .send { width: 58px; min-height: 52px; border-width: 6px; border-image-width: 6px; }
+  .send .icon { width: 26px; height: 24px; }
+}
+

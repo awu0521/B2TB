@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1e161d">
+  <title>Back to the Bot</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -2 19 17' shape-rendering='crispEdges'%3E%3Crect x='-1' y='-2' width='19' height='17' fill='%231e161d'/%3E%3Cpath fill='%23fcbf82' d='M3 5h11v1H3zM3 12h11v1H3zM2 6h1v6H2zM14 6h1v6h-1zM6 8h1v2H6zM10 8h1v2h-1zM8 3h1v2H8zM9 2h1v1H9z'/%3E%3Cpath fill='%23f79162' d='M0 8h1v3H0zM16 8h1v3h-1zM11 0h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM11 2h2v1h-2z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-screen="boot">
+
+  <!-- Pixel icons, referenced with <use href="#i-…"> -->
+  <svg class="icon-defs" width="0" height="0" aria-hidden="true">
+    <symbol id="i-bot" viewBox="0 0 17 13">
+      <path fill="currentColor" d="M3 5h11v1H3zM3 12h11v1H3zM2 6h1v6H2zM14 6h1v6h-1zM6 8h1v2H6zM10 8h1v2h-1zM8 3h1v2H8zM9 2h1v1H9z"/>
+      <path fill="var(--line-deep)" d="M0 8h1v3H0zM16 8h1v3h-1zM11 0h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM11 2h2v1h-2z"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 13 12">
+      <path fill="currentColor" d="M10 0h3v1h-3zM7 1h6v1h-6zM4 2h8v1h-8zM1 3h11v1h-11zM0 4h8v1h-8zM9 4h2v1h-2zM1 5h5v1h-5zM7 5h4v1h-4zM3 6h2v1h-2zM6 6h4v1h-4zM5 7h5v1h-5zM5 8h4v1h-4zM5 9h3v1h-3zM6 10h2v1h-2zM6 11h1v1h-1z"/>
+    </symbol>
+    <symbol id="i-stop" viewBox="0 0 13 12">
+      <path fill="currentColor" d="M3 2h7v8H3z"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 7 7">
+      <path fill="currentColor" d="M0 1h7v1H0zM0 3h7v1H0zM0 5h7v1H0z"/>
+    </symbol>
+  </svg>
+
+  <!-- ============ Login / title screen ============ -->
+  <main id="login" class="login" hidden>
+    <div class="login-panel">
+      <!-- The banner art has a window frame drawn into it; styles.css crops to the logo. -->
+      <h1 class="login-logo"><img src="assets/logo-banner.webp" width="2000" height="667" alt="Back to the Bot"></h1>
+      <h2 id="login-heading" class="login-heading">Pick yer ride, partner</h2>
+      <div id="providers" class="providers" aria-live="polite"></div>
+      <p class="login-note">
+        Sign-in is handled by the official Claude Code and Codex CLIs on this machine.
+        This app never sees your password or tokens.
+      </p>
+    </div>
+    <div class="mascot-stage" aria-hidden="true">
+      <img class="sparkle" src="assets/sparkle-loop.gif" width="357" height="358" alt="">
+      <div id="login-mascot" class="mascot-spot"></div>
+    </div>
+  </main>
+
+  <!-- ============ Chat screen: sidebar + conversation ============ -->
+  <main id="chat" class="app" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Chats">
+      <header class="sidebar-head">
+        <h1 class="app-title">Back to the Bot</h1>
+        <svg class="stripe" viewBox="0 0 95 5" preserveAspectRatio="xMinYMid meet" shape-rendering="crispEdges" aria-hidden="true">
+          <defs>
+            <!-- Coloured from the era's palette in styles.css. -->
+            <g id="stripe-row">
+              <rect x="0" width="10" height="1"/>
+              <rect x="10" width="10" height="1"/>
+              <rect x="20" width="10" height="1"/>
+              <rect x="30" width="16" height="1"/>
+              <rect x="46" width="14" height="1"/>
+              <rect x="60" width="6" height="1"/>
+              <rect x="68" width="6" height="1"/>
+              <rect x="76" width="6" height="1"/>
+              <rect x="84" width="7" height="1"/>
+            </g>
+          </defs>
+          <use href="#stripe-row" x="4" y="0"/>
+          <use href="#stripe-row" x="3" y="1"/>
+          <use href="#stripe-row" x="2" y="2"/>
+          <use href="#stripe-row" x="1" y="3"/>
+          <use href="#stripe-row" x="0" y="4"/>
+        </svg>
+      </header>
+      <button type="button" id="btn-new" class="btn btn-block">+ New chat</button>
+      <h2 id="history-title" class="sidebar-label">History</h2>
+      <div id="history-list" class="session-list"></div>
+      <footer class="sidebar-foot">
+        <span id="provider-badge" class="badge"></span>
+      </footer>
+    </aside>
+    <!-- Dims the chat behind the sidebar on narrow screens; a tap closes the sidebar. -->
+    <button type="button" id="btn-scrim" class="scrim" aria-label="Close sidebar" tabindex="-1"></button>
+
+    <section class="main" aria-label="Chat">
+      <header class="topbar">
+        <button type="button" id="btn-menu" class="btn btn-menu" aria-label="Toggle sidebar" aria-controls="sidebar">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <fieldset class="dial">
+          <legend>Model</legend>
+          <div id="provider-dial" class="dial-options"></div>
+        </fieldset>
+        <fieldset class="dial dial-era">
+          <legend>Time dial</legend>
+          <div id="era-dial" class="dial-options"></div>
+        </fieldset>
+      </header>
+
+      <div class="transcript-wrap">
+        <section id="transcript" class="transcript" aria-label="Conversation" tabindex="0"></section>
+        <button type="button" id="btn-latest" class="btn btn-latest" hidden>&#9660; Latest</button>
+      </div>
+
+      <form id="composer" class="composer">
+        <label class="prompt-box">
+          <span class="prompt-mark" aria-hidden="true">&gt;</span>
+          <textarea id="input" rows="1" aria-label="Message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
+        </label>
+        <button type="submit" id="btn-send" class="send" aria-label="Send message">
+          <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- Time-travel transition, played when the era changes (timeTravel in chat.js). -->
+    <div id="warp" class="warp" aria-hidden="true" hidden>
+      <!-- The swirl's twelve frames side by side, from a few sparks to the full swirl. -->
+      <div class="warp-swirl"><img id="warp-frames" class="sparkle" src="assets/sparkle-frames.png" alt=""></div>
+      <!-- The old era's bot, which goes in, and the new era's, which comes out. -->
+      <div id="warp-from" class="warp-bot"></div>
+      <div id="warp-to" class="warp-bot"></div>
+      <div id="warp-flash" class="warp-flash"></div>
+      <p id="warp-years" class="warp-years"></p>
+    </div>
+  </main>
+
+  <!-- Screen readers get whole bot replies here instead of every streamed fragment. -->
+  <div id="live" class="sr-only" aria-live="polite"></div>
+
+  <noscript><p class="noscript">Back to the Bot needs JavaScript, partner.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

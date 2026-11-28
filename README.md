@@ -1,0 +1,142 @@
+# Back to the Bot
+
+A retro-themed agent harness that runs on your own machine. You chat in the browser with a bot
+that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1955 or
+1985), and behind the scenes it is a real coding agent powered by your existing **Claude** or
+**ChatGPT** subscription.
+
+## The three eras
+
+The time dial in the chat screen picks the year the bot lives in: 1885 (Deputy Rivets, Old
+West), 1955 (Sparky Sprocket, Atomic Age) or 1985 (Turbo Byte, arcade). Everything per-era is
+defined in `server/personas.js`.
+
+- **Voice and knowledge.** The bot speaks in its era's voice and only knows what was known
+  in its year: ask the 1885 deputy about aeroplanes and he has never heard of one. It still
+  does any job you give it, treating your code and files as a time traveller's contraptions,
+  and keeps code, file names and commands exact.
+- **Look.** The screen is laid out like a regular chat app: a sidebar with your chats, the
+  conversation in a centred column, the message box at the bottom. Each era has its own
+  palette and a few small details (same fonts and layout), its own thinking indicator (a
+  telegraph key, warming vacuum tubes, a loading bar; a wait of more than five seconds
+  shows a seconds counter beside it) and its own bot: the era's `mascot` image from
+  `public/assets/`, shown on the sign-in screen, on an empty chat and in the portal.
+- **Wording.** Status lines, tool results, error headings and the like are worded per era.
+- **Time travel.** Turning the dial, or opening a past chat from another era, plays a
+  portal transition of about two seconds (skipped if your system asks for reduced motion).
+  A swirl winds up on the middle of the screen and the old era's bot is pulled along a
+  spiral into its eye; at the peak there is a flash, behind which the colours change to
+  the new era's; the swirl unwinds and the new era's bot spirals back out to exactly where
+  it stands on the page, so nothing moves when the portal closes. The swirl is played
+  frame by frame from `public/assets/sparkle-frames.png` (the frames of
+  `sparkle-loop.gif` side by side) so that it keeps time with the trip. The three bots
+  share one framing (a square image, the bot filling its height, body on the centre line)
+  and one palette, so they are the same size everywhere. A reply already under way
+  finishes in the era it started in; the next message uses the new one.
+- **Switching model.** The Claude / ChatGPT picker next to the time dial switches in place.
+  A chat belongs to the model that started it, so switching with a chat open starts a new
+  one (the old one stays in the sidebar). Picking a model that is not signed in takes you
+  to the sign-in screen.
+
+## Prerequisites
+
+- Node.js 22 or newer (no npm dependencies).
+- At least one of the official CLIs, installed and signed in:
+  - Claude Code: `claude` (sign in with `claude auth login --claudeai`)
+  - Codex CLI: `codex` (sign in with `codex login`)
+
+## Run
+
+```sh
+npm install   # nothing to download; kept for convention
+npm start     # http://localhost:1985
+npm test      # unit tests, no CLI calls
+```
+
+| Env var | Default | Meaning                          |
+| ------- | ------- | -------------------------------- |
+| `PORT`  | `1985`  | Port to listen on (127.0.0.1 only) |
+
+## How login works
+
+The harness never implements OAuth and never sees a token. It drives the two official CLIs,
+which own your subscription login:
+
+- Status comes from `claude auth status --json` and `codex login status`. Only "logged in" and
+  the plan type are passed to the browser, never the account email or organization.
+- The "log in" button runs the CLI's own login command (`claude auth login --claudeai` or
+  `codex login`), which opens the official sign-in page in your browser. If that does not work,
+  run the command in a terminal yourself; the app picks up the result.
+- Each chat turn spawns the CLI (`claude -p ...` or `codex exec ...`) with the prompt on stdin.
+  API-key variables (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY`,
+  `CODEX_API_KEY`) and Claude Code session variables are removed from the child environment so
+  the subscription login is what gets used.
+
+The harness does not read credential files or the keychain and does not call provider HTTP APIs
+directly.
+
+## Security model
+
+This server can make an agent write files, so it is locked to this machine and to its own web
+page. It is not locked to *you*: there is no password, so any program already running on this
+machine can call the API (for example with `curl`) and chat as you. What it keeps out is other
+machines and other web sites:
+
+- Binds to `127.0.0.1` only.
+- Rejects any request whose `Host` is not `localhost:<port>` or `127.0.0.1:<port>` (DNS
+  rebinding).
+- API requests with an `Origin` other than the server's own are rejected, non-GET API requests
+  must be `Content-Type: application/json`, and no CORS headers are ever sent.
+- The page is served with a Content-Security-Policy: scripts, styles and images only from this
+  server (plus the two Google Fonts), nothing inline, and no other site may frame it.
+- At most 4 replies run at once; further requests get a `429`.
+
+What the agents can touch (both run with `workspace/` as their working directory):
+
+- **Claude is fully confined to `workspace/`.** It runs with `--restricted`: no shell or
+  code-running tools, and the file tools (Read, Write, Edit, Glob, Grep) only work inside
+  `workspace/`. WebSearch and WebFetch are available. Your personal Claude Code settings, hooks,
+  plugins, skills, MCP servers and CLAUDE.md are not loaded (`--safe-mode`).
+- **ChatGPT (Codex) can read files outside `workspace/`, but cannot write outside it and has no
+  web, connector or browser tools.** Its shell commands run inside Codex's OS sandbox in
+  `workspace-write` mode: no network, and writes only in `workspace/` and temp directories.
+  The sandbox does not block *reading* elsewhere on disk. So that nothing it reads can leave
+  the machine or be acted on through your ChatGPT account, the harness switches off web
+  search and the Codex features that would add such tools: apps (your account's connectors
+  and their web tool), plugins, browser and computer use, and image generation. (Codex's
+  built-in sub-agent tools cannot be switched off and remain; they run under the same
+  settings.) Your personal Codex config and rules are not loaded.
+
+Also:
+
+- User text is never passed through a shell; session ids are validated as UUIDs before use.
+- Stopping a reply, or the browser disconnecting mid-reply, kills the agent process and
+  everything it started. So does shutting the server down. The part of the reply you saw is
+  kept and marked as stopped, and the agent is told about it at the start of your next
+  message, since the killed process keeps no record of it.
+
+## Data
+
+- `data/sessions/<id>.json`: chat transcripts (gitignored), stored in the same shape the page
+  renders, so a reloaded chat looks as it did live. Deleting a chat in the app removes this
+  file; the CLI's own copy of the conversation (in its home directory) is left alone.
+- `workspace/`: the folder the agents read and write.
+
+## Layout
+
+```
+server/index.js            start-up and shutdown
+server/routes.js           HTTP routes
+server/security.js         Host / Origin / content-type guard
+server/chat.js             one chat turn: validate, run, stream, record
+server/sse.js              SSE writer
+server/sessions.js         session store
+server/personas.js         the three eras: prompts, and every UI line that is worded per era
+server/static.js           serves public/
+server/util.js             small shared helpers
+server/providers/          one adapter per CLI plus shared process, NDJSON and login helpers
+server/test/               node:test suite and captured CLI output fixtures
+public/                    frontend
+test/                      tests for the frontend's pure modules
+design/                    the UI reference image, and the script that draws the 1955 bot
+```

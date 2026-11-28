@@ -1,0 +1,14 @@
+{
+  "name": "back-to-the-bot",
+  "version": "0.1.0",
+  "description": "A retro-themed local agent harness that drives the official claude and codex CLIs.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/test/ test/"
+  }
+}
