@@ -1,4 +1,5 @@
 // HTTP entry point: security guard, API routes, static files.
+import { CHAT_BODY_LIMIT, removeAttachments } from './attachments.js';
 import { abortRun, handleChat } from './chat.js';
 import { PORT, VERSION } from './config.js';
 import { HttpError, readJsonBody, sendError, sendJson } from './http.js';
@@ -25,7 +26,7 @@ export function createRequestHandler(store) {
     if (route === 'GET /api/providers') return sendJson(res, 200, { providers: await listProviders() });
     if (route === 'GET /api/eras') return sendJson(res, 200, { default: DEFAULT_ERA, eras: listEras() });
     if (route === 'GET /api/sessions') return sendJson(res, 200, { sessions: store.list().map(toSummary) });
-    if (route === 'POST /api/chat') return handleChat(req, res, await readJsonBody(req), store);
+    if (route === 'POST /api/chat') return handleChat(req, res, await readJsonBody(req, CHAT_BODY_LIMIT), store);
 
     if ((match = /^POST \/api\/providers\/([a-z]+)\/login$/.exec(route))) {
       const provider = getProvider(match[1]);
@@ -40,6 +41,7 @@ export function createRequestHandler(store) {
       const session = findSession(match[2]);
       if (req.method === 'GET') return sendJson(res, 200, toDetail(session));
       abortRun(session.id);
+      for (const message of session.messages) removeAttachments(message.attachments);
       store.remove(session.id);
       return sendJson(res, 200, { ok: true });
     }
@@ -60,6 +62,8 @@ export function createRequestHandler(store) {
       if (!(error instanceof HttpError)) console.error('request failed:', error);
       if (res.headersSent) return res.end();
       const { status = 500, code = 'internal_error' } = error instanceof HttpError ? error : {};
+      // The client may still be sending the rejected body, so do not reuse this connection.
+      if (code === 'body_too_large') res.setHeader('Connection', 'close');
       sendError(res, status, code, error instanceof HttpError ? error.message : 'Internal server error.');
     }
   };

@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -2 19 17' shape-rendering='crispEdges'%3E%3Crect x='-1' y='-2' width='19' height='17' fill='%231e161d'/%3E%3Cpath fill='%23fcbf82' d='M3 5h11v1H3zM3 12h11v1H3zM2 6h1v6H2zM14 6h1v6h-1zM6 8h1v2H6zM10 8h1v2h-1zM8 3h1v2H8zM9 2h1v1H9z'/%3E%3Cpath fill='%23f79162' d='M0 8h1v3H0zM16 8h1v3h-1zM11 0h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM11 2h2v1h-2z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Press+Start+2P&family=VT323&display=swap">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="welcome.css">
 </head>
@@ -26,6 +26,9 @@
     </symbol>
     <symbol id="i-stop" viewBox="0 0 13 12">
       <path fill="currentColor" d="M3 2h7v8H3z"/>
+    </symbol>
+    <symbol id="i-attach" viewBox="0 0 24 24">
+      <path d="M12 7v10a2 2 0 0 0 4 0V6a4 4 0 0 0-8 0v11a6 6 0 0 0 12 0V7" fill="none" stroke="currentColor" stroke-width="2"/>
     </symbol>
     <symbol id="i-menu" viewBox="0 0 7 7">
       <path fill="currentColor" d="M0 1h7v1H0zM0 3h7v1H0zM0 5h7v1H0z"/>
@@ -143,7 +146,7 @@
       <h1 class="login-logo"><img src="assets/logo-banner.webp" width="2000" height="667" alt="Back to the Bot"></h1>
       <h2 id="login-heading" class="login-heading">Pick yer ride, partner</h2>
       <div id="providers" class="providers" aria-live="polite"></div>
-      <p class="login-note">
+      <p class="login-note" data-say="loginNote">
         Sign-in is handled by the official Claude Code and Codex CLIs on this machine.
         This app never sees your password or tokens.
       </p>
@@ -158,7 +161,7 @@
   <main id="chat" class="app" hidden>
     <aside id="sidebar" class="sidebar" aria-label="Chats">
       <header class="sidebar-head">
-        <h1 class="app-title">Back to the Bot</h1>
+        <h1 class="app-title" data-say="appTitle">Back to the Bot</h1>
         <svg class="stripe" viewBox="0 0 95 5" preserveAspectRatio="xMinYMid meet" shape-rendering="crispEdges" aria-hidden="true">
           <defs>
             <!-- Coloured from the era's palette in styles.css. -->
@@ -181,7 +184,7 @@
           <use href="#stripe-row" x="0" y="4"/>
         </svg>
       </header>
-      <button type="button" id="btn-new" class="btn btn-block">+ New chat</button>
+      <button type="button" id="btn-new" class="btn btn-block" data-say="newChat">+ New chat</button>
       <h2 id="history-title" class="sidebar-label">History</h2>
       <div id="history-list" class="session-list"></div>
       <footer class="sidebar-foot">
@@ -192,29 +195,37 @@
     <button type="button" id="btn-scrim" class="scrim" aria-label="Close sidebar" tabindex="-1"></button>
 
     <section class="main" aria-label="Chat">
+      <!-- The era's scene behind the conversation, drawn by backdrop.js. -->
+      <div class="backdrop" aria-hidden="true"><canvas id="backdrop"></canvas></div>
       <header class="topbar">
-        <button type="button" id="btn-menu" class="btn btn-menu" aria-label="Toggle sidebar" aria-controls="sidebar">
+        <button type="button" id="btn-menu" class="btn btn-menu" aria-label="Toggle sidebar" data-say-label="menu" aria-controls="sidebar">
           <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
         </button>
         <fieldset class="dial">
-          <legend>Model</legend>
+          <legend data-say="model">Model</legend>
           <div id="provider-dial" class="dial-options"></div>
         </fieldset>
         <fieldset class="dial dial-era">
-          <legend>Time dial</legend>
+          <legend data-say="timeDial">Time dial</legend>
           <div id="era-dial" class="dial-options"></div>
         </fieldset>
       </header>
 
       <div class="transcript-wrap">
         <section id="transcript" class="transcript" aria-label="Conversation" tabindex="0"></section>
-        <button type="button" id="btn-latest" class="btn btn-latest" hidden>&#9660; Latest</button>
+        <button type="button" id="btn-latest" class="btn btn-latest" data-say="latest" hidden>&#9660; Latest</button>
       </div>
 
       <form id="composer" class="composer">
+        <ul id="pending-files" class="attachment-list pending-files" aria-label="Files to send" hidden></ul>
+        <p id="attachment-error" class="attachment-error" role="alert" hidden></p>
+        <input type="file" id="attachment-input" multiple hidden>
+        <button type="button" id="btn-attach" class="send attach" aria-label="Attach files" title="Attach files" data-say-label="attach">
+          <svg class="icon" aria-hidden="true"><use href="#i-attach"/></svg>
+        </button>
         <label class="prompt-box">
           <span class="prompt-mark" aria-hidden="true">&gt;</span>
-          <textarea id="input" rows="1" aria-label="Message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
+          <textarea id="input" rows="1" aria-label="Message" data-say-label="message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
         </label>
         <button type="submit" id="btn-send" class="send" aria-label="Send message">
           <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>

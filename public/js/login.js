@@ -1,7 +1,7 @@
 // Login / title screen: provider cards, sign-in hand-off to the CLI, polling.
 
 import * as api from './api.js';
-import { state, providerById, eraById } from './store.js';
+import { state, providerById, eraById, say, sayWith } from './store.js';
 import { $, h, mascot } from './dom.js';
 
 const POLL_MS = 2000;
@@ -71,7 +71,7 @@ async function choose(provider) {
     pending = { id: provider.id, started: result.started, url, instructions: result.instructions ?? '' };
   } catch (err) {
     pending = null;
-    problem = { id: provider.id, message: err.code === 'network' ? "Can't reach the server to start sign-in." : err.message };
+    problem = { id: provider.id, message: err.code === 'network' ? say('loginUnreachable') : err.message };
   }
   refresh();
 }
@@ -83,24 +83,24 @@ function cancel() {
 
 function render() {
   // Polling calls this every couple of seconds; skip when nothing changed so
-  // focus and text selection are left alone.
-  const snapshot = JSON.stringify([state.providers, loaded, offline, pending, problem]);
+  // focus and text selection are left alone. The era is in it for the wording.
+  const snapshot = JSON.stringify([state.era, state.providers, loaded, offline, pending, problem]);
   if (snapshot === lastRender) return;
   lastRender = snapshot;
 
   const root = $('#providers');
   const focused = document.activeElement?.closest?.('[data-provider]')?.dataset.provider;
   if (offline && !state.providers.length) root.replaceChildren(offlineNotice());
-  else if (!loaded) root.replaceChildren(h('p', { class: 'providers-status' }, "Saddlin' up…"));
+  else if (!loaded) root.replaceChildren(h('p', { class: 'providers-status' }, say('loading')));
   else root.replaceChildren(...state.providers.map(providerCard));
   if (focused) root.querySelector(`[data-provider="${focused}"] :is(button, a)`)?.focus();
 }
 
 function offlineNotice() {
   return h('div', { class: 'providers-status' },
-    h('p', { class: 'provider-problem' }, "Can't raise the telegraph office — the server ain't answerin'."),
-    h('p', {}, "I'll keep tryin', or give it a kick yerself:"),
-    h('button', { type: 'button', class: 'btn', onclick: refresh }, 'Try again'));
+    h('p', { class: 'provider-problem' }, say('loginOffline')),
+    h('p', {}, say('loginRetry')),
+    h('button', { type: 'button', class: 'btn', onclick: refresh }, say('tryAgain')));
 }
 
 function providerCard(provider) {
@@ -114,35 +114,33 @@ function providerCard(provider) {
 }
 
 function loginButton(provider) {
-  let status = '○ Needs sign-in';
-  if (provider.loggedIn) status = provider.plan ? `● Ready · ${provider.plan}` : '● Ready';
-  else if (provider.loginInProgress) status = '◌ Sign-in underway…';
+  let status = say('needsSignIn');
+  if (provider.loggedIn) status = provider.plan ? `${say('ready')} · ${provider.plan}` : say('ready');
+  else if (provider.loginInProgress) status = say('signingIn');
   return h('button', { type: 'button', class: 'big-btn', onclick: () => choose(provider) },
-    h('span', { class: 'big-btn-label' }, `Login with ${provider.name}`),
+    h('span', { class: 'big-btn-label' }, sayWith('loginWith', { name: provider.name })),
     h('span', { class: 'big-btn-status' }, status));
 }
 
 function waitingPanel(provider) {
-  const title = pending.started
-    ? 'Sign-in page opened in yer browser…'
-    : `Waitin' on ${provider.name} sign-in…`;
+  const title = pending.started ? say('signInOpened') : sayWith('signInWaiting', { name: provider.name });
   return h('div', { class: 'provider-panel' },
     h('p', { class: 'provider-panel-title' },
       h('span', { class: 'cursor' }),
       title),
     pending.instructions && h('p', { class: 'content' }, pending.instructions),
     h('div', { class: 'provider-panel-actions' },
-      pending.url && h('a', { class: 'btn', href: pending.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open sign-in page'),
-      h('button', { type: 'button', class: 'btn', onclick: cancel }, "Quit waitin'")));
+      pending.url && h('a', { class: 'btn', href: pending.url, target: '_blank', rel: 'noopener noreferrer' }, say('openSignIn')),
+      h('button', { type: 'button', class: 'btn', onclick: cancel }, say('quitWaiting'))));
 }
 
 function missingCli(provider) {
   const { install } = provider;
   return h('div', { class: 'provider-panel' },
-    h('p', { class: 'provider-panel-title' }, `${provider.name}: ${provider.cli} CLI not found`),
-    h('p', {}, `Install ${install.tool} in a terminal, then check again:`),
+    h('p', { class: 'provider-panel-title' }, sayWith('cliMissing', { name: provider.name, cli: provider.cli })),
+    h('p', {}, sayWith('cliInstall', { tool: install.tool })),
     h('code', {}, install.command),
     h('div', { class: 'provider-panel-actions' },
-      h('a', { class: 'btn', href: install.docs, target: '_blank', rel: 'noopener noreferrer' }, 'Install guide'),
-      h('button', { type: 'button', class: 'btn', onclick: refresh }, 'Check again')));
+      h('a', { class: 'btn', href: install.docs, target: '_blank', rel: 'noopener noreferrer' }, say('installGuide')),
+      h('button', { type: 'button', class: 'btn', onclick: refresh }, say('checkAgain'))));
 }

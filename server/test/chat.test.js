@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '../../public/js/attachment-limits.js';
+import { removeAttachments } from '../attachments.js';
 import { parseChatRequest, runTurn } from '../chat.js';
 import { createSessionStore } from '../sessions.js';
 
@@ -28,12 +30,52 @@ test('chat requests are validated before anything runs', (t) => {
   assert.equal(codeOf({ ...base, provider: 'other' }), '400 invalid_provider');
   assert.equal(codeOf({ ...base, era: '2015' }), '400 invalid_era');
   assert.equal(codeOf({ ...base, message: '   ' }), '400 invalid_message');
+  const file = { name: 'note.txt', data: 'aGk=' };
+  assert.equal(codeOf({ ...base, message: '', attachments: [file] }), 'ok');
+  assert.equal(codeOf({ ...base, attachments: [null] }), '400 invalid_attachments');
+  assert.equal(codeOf({ ...base, attachments: [{ ...file, data: 'bad!' }] }), '400 invalid_attachments');
+  assert.equal(codeOf({ ...base, attachments: Array(MAX_ATTACHMENTS + 1).fill(file) }), '400 invalid_attachments');
+  const data = Buffer.alloc(MAX_ATTACHMENT_BYTES / 2 + 1).toString('base64');
+  assert.equal(codeOf({ ...base, attachments: [{ ...file, data }, { ...file, data }] }), '413 attachments_too_large');
   assert.equal(codeOf({ ...base, sessionId: '../../etc/passwd' }), '400 invalid_session_id');
   assert.equal(codeOf({ ...base, sessionId: '11111111-2222-4333-8444-555555555555' }), '404 session_not_found');
 
   const session = store.create('anthropic', '1885');
-  assert.equal(codeOf({ ...base, sessionId: session.id, era: '1985' }), 'ok', 'era may change per message');
+  assert.equal(codeOf({ ...base, sessionId: session.id, era: '1085' }), 'ok', 'era may change per message');
   assert.equal(codeOf({ ...base, sessionId: session.id, provider: 'openai' }), '400 provider_mismatch');
+});
+
+test('an attachment-only turn records the files and gives the provider readable workspace paths', async (t) => {
+  const { dir, store } = tempStore(t);
+  const workspace = fs.mkdtempSync(path.join(dir, 'workspace-'));
+  const session = store.create('anthropic', '1885');
+  const name = '../notes file.bin';
+  const files = [Buffer.from([0, 128, 255]), Buffer.from('another file')];
+  const { attachments } = parseChatRequest({
+    provider: 'anthropic', era: '1885', message: '',
+    attachments: files.map((file) => ({ name, data: file.toString('base64') })),
+  }, store);
+  const prompts = [];
+
+  await runTurn({
+    provider: fakeProvider([], null, prompts), era: '1885', message: '', attachments, session, store, workspace,
+    send: () => {},
+  });
+
+  const reloaded = createSessionStore(dir).get(session.id);
+  const [user] = reloaded.messages;
+  assert.equal(user.text, '');
+  assert.equal(reloaded.title, name);
+  assert.deepEqual(user.attachments.map((file) => file.name), [name, name]);
+  assert.equal(new Set(user.attachments.map((file) => file.path)).size, files.length);
+  for (const [index, file] of user.attachments.entries()) {
+    assert.match(file.path, /^chat-attachments-[a-zA-Z0-9]{6}\/[12]-notes_file\.bin$/);
+    assert.ok(prompts[0].includes(file.path));
+    assert.deepEqual(fs.readFileSync(path.join(workspace, file.path)), files[index]);
+  }
+
+  removeAttachments(user.attachments, workspace);
+  assert.deepEqual(fs.readdirSync(workspace), []);
 });
 
 // A provider whose run() replays `events`, then optionally blows up. `prompts` collects what it was sent.
@@ -52,7 +94,7 @@ async function turn(t, { events, crash, nativeId = null }) {
   const sent = [];
   const run = runTurn({
     provider: fakeProvider(events, crash),
-    era: '1955',
+    era: '1085',
     message: 'hi',
     session,
     store,
@@ -90,7 +132,7 @@ test('whatever was streamed is saved in order, with its era, when a turn is stop
     assert.equal(saved.nativeId, 'native-1');
     assert.deepEqual(saved.messages.map(({ at, ...message }) => message), [
       { role: 'user', text: 'hi' },
-      { role: 'bot', era: '1955', parts, ...mark },
+      { role: 'bot', era: '1085', parts, ...mark },
     ]);
   }
   assert.deepEqual(stopped.sent.at(-1), ['error', { code: 'aborted', message: 'The run was cancelled.' }]);

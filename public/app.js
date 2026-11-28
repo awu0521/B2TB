@@ -8,6 +8,7 @@ import { $, mascot, setTheme } from './js/dom.js';
 import { initLogin, showLogin, hideLogin } from './js/login.js';
 import { initChat, showChat } from './js/chat.js';
 import { initWelcome, showWelcome } from './js/welcome.js';
+import { initBackdrop } from './js/backdrop.js';
 
 let arriving = false;     // left the welcome screen; enterChat opens the new chat once it can
 let ready;                // settles once boot() has asked the server for providers and eras
@@ -70,6 +71,7 @@ async function boot() {
   initLogin({ onEnter: enterChat });
   initChat({ onLeave: () => show('login') });
   initWelcome({ onTravel: travelFromWelcome });
+  initBackdrop($('#backdrop'));
   // The welcome screen needs nothing from the server, so it shows at once.
   show('welcome');
   ready = Promise.all([api.getProviders().catch(() => []), loadEras()])

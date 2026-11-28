@@ -1,10 +1,18 @@
 // Small DOM helpers shared by the views.
 
+import { say } from './store.js';
+
 export const $ = (selector) => document.querySelector(selector);
 
-// Every per-era style in styles.css hangs off this one attribute.
+// Every per-era style in styles.css hangs off this one attribute. The page's fixed text
+// (index.html marks it with data-say, or data-say-label for an aria-label) is put in the
+// era's words.
 export function setTheme(era) {
-  document.documentElement.dataset.era = era;
+  const root = document.documentElement;
+  root.dataset.era = era;
+  root.lang = say('lang', era);
+  for (const node of document.querySelectorAll('[data-say]')) node.textContent = say(node.dataset.say, era);
+  for (const node of document.querySelectorAll('[data-say-label]')) node.ariaLabel = say(node.dataset.sayLabel, era);
 }
 
 // h('button', { class: 'btn', onclick: fn }, 'Label', childNode, …)

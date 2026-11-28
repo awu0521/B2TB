@@ -3,7 +3,8 @@
 // into DOM and is re-run for a message whenever it changes.
 
 import * as api from './api.js';
-import { state, remember, providerById, eraById, say } from './store.js';
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_MB } from './attachment-limits.js';
+import { state, remember, providerById, eraById, say, sayWith } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { $, h, icon, mascot, setTheme } from './dom.js';
 import { initHistory, refreshHistory, renderHistory } from './history.js';
@@ -28,8 +29,9 @@ let onLeave;                     // () => void: back to the login screen
 const nodes = new Map();         // message → its element in the transcript
 const dirty = new Set();         // messages changed since the last paint
 let paintTimer = null;
-let lastHeight = 0;              // transcript scrollHeight after the previous follow()
+let lastLength = 0;              // transcript scroll length after the previous follow()
 let arrival = null;              // timer for the redraw in the middle of a time-travel transition
+let pendingFiles = [];
 
 export function initChat(options) {
   onLeave = options.onLeave;
@@ -44,8 +46,23 @@ export function initChat(options) {
     if (!state.run) sendMessage();
   });
   $('#input').addEventListener('input', fitInput);
+  const fileInput = $('#attachment-input');
+  $('#btn-attach').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const files = [...pendingFiles, ...fileInput.files];
+    fileInput.value = '';
+    if (files.length > MAX_ATTACHMENTS || files.reduce((total, file) => total + file.size, 0) > MAX_ATTACHMENT_BYTES) {
+      setAttachmentError(sayWith('attachLimit', { max: MAX_ATTACHMENTS, mb: MAX_ATTACHMENT_MB }));
+      return;
+    }
+    setPendingFiles(files);
+  });
   $('#transcript').addEventListener('scroll', onScroll);
+  $('#transcript').addEventListener('wheel', onWheel, { passive: false });
   $('#btn-latest').addEventListener('click', () => follow(true));
+  // Web fonts that arrive after the transcript is drawn (the Chinese one comes in pieces, as
+  // new characters turn up) change its length; keep the view at the end if it was there.
+  document.fonts.addEventListener('loadingdone', () => follow());
   $('#btn-new').addEventListener('click', newChat);
   $('#btn-menu').addEventListener('click', toggleSidebar);
   $('#btn-scrim').addEventListener('click', toggleSidebar);
@@ -84,6 +101,7 @@ function tuckSidebar() {
 
 function newChat() {
   stop();
+  setPendingFiles([]);
   remember('sessionId', null);
   state.messages = [];
   tuckSidebar();
@@ -99,11 +117,13 @@ function setProvider(id) {
   remember('provider', id);
   if (state.messages.length) newChat();
   renderControls();
+  $('#input').focus();
 }
 
 // Back to the login screen. Only this app forgets the provider; the CLI stays signed in.
 function leave() {
   stop();
+  setPendingFiles([]);
   remember('provider', null);
   remember('sessionId', null);
   state.messages = [];
@@ -112,6 +132,7 @@ function leave() {
 
 async function openSession(id, { travel = true } = {}) {
   stop();
+  setPendingFiles([]);
   tuckSidebar();
   let session;
   try {
@@ -128,14 +149,15 @@ async function openSession(id, { travel = true } = {}) {
   remember('sessionId', session.id);
   // A session can only continue with the provider that started it.
   remember('provider', session.provider);
-  remember('era', session.era);
+  // A chat from an era that has since been retired carries on in the dial's current era.
+  if (state.eras.some((era) => era.id === session.era)) remember('era', session.era);
   state.messages = session.messages;
   const provider = providerById(session.provider);
   if (!provider?.loggedIn) {
     state.messages.push({
       role: 'error',
       code: 'not_logged_in',
-      message: `This chat belongs to ${provider?.name ?? session.provider}, which isn't signed in.`,
+      message: sayWith('notSignedIn', { name: provider?.name ?? session.provider }),
     });
   }
   if (travel) timeTravel(from);
@@ -147,8 +169,12 @@ function setEra(id) {
   const from = state.era;
   if (id === from) return;
   remember('era', id);
-  if (state.messages.length) state.messages.push({ role: 'note', text: `Time dial set to ${eraById(id).label}` });
+  if (state.messages.length) {
+    const { year, name } = eraLabel(eraById(id));
+    state.messages.push({ role: 'note', text: sayWith('dialSet', { era: `${year} · ${name}` }) });
+  }
   timeTravel(from);
+  $('#input').focus();
 }
 
 // The era in `state` has already changed; this shows it: the trip described at WARP.
@@ -219,17 +245,28 @@ function portalBot(holder, era) {
 
 // ---------- Sending and streaming ----------
 
+function encodeAttachment(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, data: reader.result.split(',')[1] });
+    reader.onerror = () => reject(new Error(sayWith('unreadable', { name: file.name })));
+    reader.readAsDataURL(file);
+  });
+}
+
 async function sendMessage() {
   const input = $('#input');
   const text = input.value.trim();
-  if (!text || state.run) return;
+  const files = pendingFiles;
+  if ((!text && !files.length) || state.run) return;
   input.value = '';
-  fitInput();
+  setPendingFiles([]);
 
+  const user = { role: 'user', text, attachments: files.map(({ name }) => ({ name })) };
   const bot = { role: 'bot', era: state.era, parts: [], streaming: true, status: 'thinking', stopped: false, quietSince: Date.now() };
   const run = new AbortController();
   state.run = run;
-  addMessages({ role: 'user', text }, bot);
+  addMessages(user, bot);
   follow(true);
   renderComposer();
 
@@ -241,20 +278,31 @@ async function sendMessage() {
 
   const request = { provider: state.provider, era: state.era, message: text };
   if (state.sessionId) request.sessionId = state.sessionId;
+  let accepted = false;
   try {
-    await api.streamChat(request, { signal: run.signal, onEvent: (event, data) => onStreamEvent(bot, event, data) });
+    if (files.length) request.attachments = await Promise.all(files.map(encodeAttachment));
+    await api.streamChat(request, {
+      signal: run.signal,
+      onEvent(event, data) {
+        if (event === 'session') accepted = true;
+        onStreamEvent(bot, event, data);
+      },
+    });
   } catch (err) {
     if (err.name === 'AbortError') {
       bot.stopped = true;
-    } else {
-      addMessages({ role: 'error', code: err.code, message: describe(err) });
+    } else if (state.run === run) {
       // The server no longer has this chat; the next send starts a new one.
       if (err.code === 'session_not_found') remember('sessionId', null);
-      // Refused before any reply started: hand the text back for another go.
-      if (err.code !== 'dropped' && !bot.parts.length && !input.value) {
-        input.value = text;
+      if (!accepted && err.code !== 'dropped') {
+        // Restore a rejected draft, while keeping any text already typed for the next turn.
+        state.messages = state.messages.filter((item) => item !== user && item !== bot);
+        renderTranscript();
+        input.value = [text, input.value].filter(Boolean).join('\n');
         fitInput();
+        setPendingFiles(files);
       }
+      addMessages({ role: 'error', code: err.code, message: describe(err) });
     }
   }
 
@@ -353,16 +401,22 @@ function renderChat() {
 
 function renderControls() {
   renderDial($('#provider-dial'), 'provider', state.provider, setProvider, state.providers.map((provider) => (
-    { id: provider.id, label: provider.name, detail: provider.loggedIn ? '' : 'sign in' })));
+    { id: provider.id, label: provider.name, detail: provider.loggedIn ? '' : say('signIn') })));
   // "1885 · Old West": the year is the label and the name the detail.
   renderDial($('#era-dial'), 'era', eraById(state.era).id, setEra, state.eras.map((era) => {
-    const [label, ...detail] = era.label.split(' · ');
-    return { id: era.id, label, detail: detail.join(' · ') };
+    const { year, name } = eraLabel(era);
+    return { id: era.id, label: year, detail: name };
   }));
 
   const provider = providerById(state.provider);
   const name = provider?.name ?? state.provider ?? '';
   $('#provider-badge').textContent = provider?.plan ? `${name} · ${provider.plan}` : name;
+}
+
+// An era's year and name ("1885", "Old West"), the name as the dial's era words it (its `eras` line).
+function eraLabel(era) {
+  const [year, ...name] = era.label.split(' · ');
+  return { year, name: say('eras')[era.id] ?? name.join(' · ') };
 }
 
 // A row of pick-one buttons. Narrow screens show each option's label without its detail (styles.css).
@@ -381,10 +435,40 @@ function renderComposer() {
   fitInput();
 
   const running = Boolean(state.run);
+  $('#btn-attach').disabled = running;
+  $('#btn-attach').title = say('attach');
   const button = $('#btn-send');
   button.classList.toggle('is-stop', running);
-  button.setAttribute('aria-label', running ? 'Stop reply' : 'Send message');
+  button.setAttribute('aria-label', say(running ? 'stop' : 'send'));
   button.replaceChildren(icon(running ? 'stop' : 'send'));
+}
+
+function setAttachmentError(message) {
+  const error = $('#attachment-error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function setPendingFiles(files) {
+  pendingFiles = files;
+  setAttachmentError('');
+  const list = $('#pending-files');
+  list.hidden = !files.length;
+  list.replaceChildren(...files.map((file, index) =>
+    attachmentItem(file.name, h('button', {
+      type: 'button',
+      class: 'btn',
+      'aria-label': sayWith('remove', { name: file.name }),
+      onclick: () => {
+        setPendingFiles(files.filter((_, i) => i !== index));
+        (list.children[index] ?? list.lastElementChild)?.querySelector('button')?.focus();
+        if (!pendingFiles.length) $('#btn-attach').focus();
+      },
+    }, '×'))));
+}
+
+function attachmentItem(name, button) {
+  return h('li', {}, h('span', {}, name), button);
 }
 
 // Grow the textarea with its content (CSS caps the height) and flag emptiness
@@ -421,7 +505,7 @@ function addMessages(...messages) {
   if (!state.messages.length) transcript.replaceChildren(); // the welcome makes way
   state.messages.push(...messages);
   transcript.append(...messages.map(mount));
-  for (const message of messages) if (message.role === 'error') announce(`Error: ${message.message}`);
+  for (const message of messages) if (message.role === 'error') announce(`${say('error')}: ${message.message}`);
   follow();
 }
 
@@ -437,33 +521,58 @@ function updateMessage(message) {
   old.replaceWith(mount(message));
 }
 
-// Is the view within reach of the bottom of a transcript `height` pixels tall?
-function atBottom(height) {
+// The 1085 era writes the transcript in vertical columns read right to left (styles.css), so
+// the newest output is at the left end and "the bottom" is the left edge, where scrollLeft
+// counts down from 0. These measure and scroll along whichever way the transcript runs.
+const vertical = (transcript) => getComputedStyle(transcript).writingMode.startsWith('vertical');
+const extent = (transcript) => (vertical(transcript) ? transcript.scrollWidth : transcript.scrollHeight);
+
+// Is the view within reach of the end of a transcript `length` pixels long?
+function atBottom(length) {
   const transcript = $('#transcript');
-  return height - transcript.scrollTop - transcript.clientHeight < NEAR_BOTTOM_PX;
+  const left = vertical(transcript)
+    ? length - transcript.clientWidth + transcript.scrollLeft
+    : length - transcript.scrollTop - transcript.clientHeight;
+  return left < NEAR_BOTTOM_PX;
 }
 
 function onScroll() {
-  $('#btn-latest').hidden = atBottom($('#transcript').scrollHeight);
+  $('#btn-latest').hidden = atBottom(extent($('#transcript')));
 }
 
-// Called after output is added. The view stays glued to the bottom only if it
-// was there before the new output arrived (measured against the old height,
-// not a scroll event, which can lag behind), so it never fights a reader who
-// scrolled up. They get a jump-to-latest button instead.
+// A mouse wheel only scrolls up and down; in vertical writing that should page through the
+// columns instead, downwards meaning on to newer ones (to the left).
+function onWheel(event) {
+  const transcript = $('#transcript');
+  if (!vertical(transcript) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  if (event.target.closest('pre')) return; // code blocks scroll on their own
+  event.preventDefault();
+  transcript.scrollLeft -= event.deltaMode === 1 ? event.deltaY * 24 : event.deltaY;
+}
+
+// Called after output is added. The view stays glued to the end only if it was there
+// before the new output arrived (measured against the old length, not a scroll event,
+// which can lag behind), so it never fights a reader who scrolled away. They get a
+// jump-to-latest button instead.
 function follow(force = false) {
   const transcript = $('#transcript');
-  if (force || atBottom(lastHeight)) transcript.scrollTop = transcript.scrollHeight;
-  lastHeight = transcript.scrollHeight;
-  $('#btn-latest').hidden = atBottom(lastHeight);
+  if (force || atBottom(lastLength)) {
+    if (vertical(transcript)) transcript.scrollLeft = -transcript.scrollWidth;
+    else transcript.scrollTop = transcript.scrollHeight;
+  }
+  lastLength = extent(transcript);
+  $('#btn-latest').hidden = atBottom(lastLength);
 }
 
 function renderMessage(message) {
   switch (message.role) {
     case 'user':
       return h('article', { class: 'msg msg-user' },
-        h('span', { class: 'sr-only' }, 'You:'),
-        h('div', { class: 'msg-body content' }, message.text));
+        h('span', { class: 'sr-only' }, say('you')),
+        h('div', { class: 'msg-body content' },
+          Boolean(message.attachments?.length) && h('ul', { class: 'attachment-list sent-files', 'aria-label': say('attached') },
+            message.attachments.map(({ name }) => attachmentItem(name))),
+          message.text && h('div', {}, message.text)));
     case 'bot':
       return renderBot(message);
     case 'error':
@@ -542,5 +651,5 @@ function renderError(message) {
     h('div', { class: 'msg-body' },
       h('div', { class: 'msg-name' }, say('error')),
       h('p', { class: 'content' }, message.message),
-      signIn && h('button', { type: 'button', class: 'btn', onclick: leave }, 'Back to login')));
+      signIn && h('button', { type: 'button', class: 'btn', onclick: leave }, say('backToLogin'))));
 }

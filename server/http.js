@@ -27,12 +27,15 @@ export function sendError(res, status, code, message) {
 const MAX_BODY_BYTES = 1024 * 1024;
 
 /** Reads a JSON object body; an empty body is `{}`. */
-export async function readJsonBody(req) {
+export async function readJsonBody(req, limit = MAX_BODY_BYTES) {
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, 'body_too_large', 'Request body is too large.');
+    if (size > limit) {
+      req.resume();
+      throw new HttpError(413, 'body_too_large', 'Request body is too large.');
+    }
     chunks.push(chunk);
   }
   if (!size) return {};

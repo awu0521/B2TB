@@ -1,9 +1,9 @@
 # Back to the Bot
 
 A retro-themed agent harness that runs on your own machine. You chat in the browser with a bot
-that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1955 or
-1985), and behind the scenes it is a real coding agent powered by your existing **Claude** or
-**ChatGPT** subscription.
+that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1085,
+1999 or 2248), and behind the scenes it is a real coding agent powered by your existing
+**Claude** or **ChatGPT** subscription.
 
 ## The welcome screen
 
@@ -13,14 +13,14 @@ swirl into a new, empty chat in the oldest era on the time dial. The page is onl
 what is typed there is thrown away, never sent to a model or saved as a chat. "Oldest" is
 the era with the smallest year in `server/personas.js`, so an earlier era added there
 becomes the starting point with no other change. If no model is signed in yet, the sign-in
-screen comes first. Its markup is in `public/index.html`, its
-styles in `public/welcome.css` and its behaviour in `public/js/welcome.js`.
+screen comes first. Its markup is in `public/index.html`, its styles in `public/welcome.css`
+and its behaviour in `public/js/welcome.js`.
 
-## The three eras
+## The four eras
 
-The time dial in the chat screen picks the year the bot lives in: 1885 (Deputy Rivets, Old
-West), 1955 (Sparky Sprocket, Atomic Age) or 1985 (Turbo Byte, arcade). Everything per-era is
-defined in `server/personas.js`.
+The time dial in the chat screen picks the year the bot lives in: 1085 (文機先生, Song
+Dynasty), 1885 (Deputy Rivets, Old West), 1999 (Rollover, Y2K) or 2248 (Curator Vellum,
+Orbital Age). Everything per-era is defined in `server/personas.js`.
 
 - **Voice and knowledge.** The bot speaks in its era's voice and only knows what was known
   in its year: ask the 1885 deputy about aeroplanes and he has never heard of one. It still
@@ -29,10 +29,29 @@ defined in `server/personas.js`.
 - **Look.** The screen is laid out like a regular chat app: a sidebar with your chats, the
   conversation in a centred column, the message box at the bottom. Each era has its own
   palette and a few small details (same fonts and layout), its own thinking indicator (a
-  telegraph key, warming vacuum tubes, a loading bar; a wait of more than five seconds
-  shows a seconds counter beside it) and its own bot: the era's `mascot` image from
-  `public/assets/`, shown on the sign-in screen, on an empty chat and in the portal.
+  telegraph key, brush strokes, trickling green characters or an orrery; a wait of more
+  than five seconds shows a seconds counter beside it) and its own bot: the era's `mascot`
+  image from `public/assets/`, shown on the sign-in screen, on an empty chat and in the
+  portal.
+- **Backdrop.** Behind the conversation each era has an animated pixel-art scene, drawn on a
+  canvas in the era's palette (`public/js/backdrop.js` runs it; each scene is a module in
+  `public/js/backdrops/`): the Great Wall with banners bearing 宋 waving along it (1085),
+  a shootout between cowboy bots outside the saloon (1885), glitchy characters raining
+  down the screen (1999) and rocket ships crossing a starfield (2248).
+  The scenes are faint so the text over them stays readable, and stand still if your
+  system asks for reduced motion.
 - **Wording.** Status lines, tool results, error headings and the like are worded per era.
+- **Vertical writing (1085).** The Song era bot writes only in Traditional Chinese, and the
+  conversation is laid out like a classical book: each message is a column read top to
+  bottom, and the columns run from right to left, so each reply and each of your messages
+  is a new column to the left of the last. The transcript scrolls sideways (a mouse wheel
+  pages through the columns). English in the transcript, such as a chat from before the dial
+  was turned to 1085, runs down the columns turned on its side, as in a Chinese book; code
+  blocks stay horizontal.
+- **All in Chinese (1085).** While the dial is on 1085 the whole app is in Chinese: buttons,
+  labels, the chat list, the sign-in screen. The app's fixed text is in `public/js/lines.js`,
+  in English; an era's `lines` can reword any of it, and a test checks that 1085 rewords all
+  of it.
 - **Time travel.** Turning the dial, or opening a past chat from another era, plays a
   portal transition of about two seconds (skipped if your system asks for reduced motion).
   A swirl winds up on the middle of the screen and the old era's bot is pulled along a
@@ -40,9 +59,9 @@ defined in `server/personas.js`.
   the new era's; the swirl unwinds and the new era's bot spirals back out to exactly where
   it stands on the page, so nothing moves when the portal closes. The swirl is played
   frame by frame from `public/assets/sparkle-frames.png` (the frames of
-  `sparkle-loop.gif` side by side) so that it keeps time with the trip. The three bots
-  share one framing (a square image, the bot filling its height, body on the centre line)
-  and one palette, so they are the same size everywhere. A reply already under way
+  `sparkle-loop.gif` side by side) so that it keeps time with the trip. The four bots
+  share one framing (a square image, the bot filling its height, body on the centre line),
+  so they are the same size everywhere. A reply already under way
   finishes in the era it started in; the next message uses the new one.
 - **Switching model.** The Claude / ChatGPT picker next to the time dial switches in place.
   A chat belongs to the model that started it, so switching with a chat open starts a new
@@ -85,6 +104,13 @@ which own your subscription login:
 
 The harness does not read credential files or the keychain and does not call provider HTTP APIs
 directly.
+
+## Attach files to a chat
+
+Use the paperclip next to the message box to pick up to 10 files per message, with a
+combined limit of 20 MB. You can send files on their own or add a message telling the
+bot what to do with them. The files are copied into the workspace for the bot to read.
+Their names stay visible in the conversation after a reload.
 
 ## Security model
 
@@ -132,6 +158,7 @@ Also:
   renders, so a reloaded chat looks as it did live. Deleting a chat in the app removes this
   file; the CLI's own copy of the conversation (in its home directory) is left alone.
 - `workspace/`: the folder the agents read and write.
+  Attachments live in `chat-attachments-*/` directories here and are removed when you delete their chat.
 
 ## Layout
 
@@ -142,12 +169,14 @@ server/security.js         Host / Origin / content-type guard
 server/chat.js             one chat turn: validate, run, stream, record
 server/sse.js              SSE writer
 server/sessions.js         session store
-server/personas.js         the three eras: prompts, and every UI line that is worded per era
+server/personas.js         the four eras: prompts, and every UI line that is worded per era
 server/static.js           serves public/
 server/util.js             small shared helpers
 server/providers/          one adapter per CLI plus shared process, NDJSON and login helpers
 server/test/               node:test suite and captured CLI output fixtures
 public/                    frontend
 test/                      tests for the frontend's pure modules
-design/                    the UI reference image, and the script that draws the 1955 bot
+design/                    the UI reference image; pixel-bot.mjs, what the drawn bots share,
+                           and draw-y2k-bot.mjs and draw-orbital-bot.mjs, which draw the 1999
+                           and 2248 bots
 ```
