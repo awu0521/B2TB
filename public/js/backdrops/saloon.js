@@ -5,6 +5,7 @@
 import { sprite, stamp, rect, random } from './pixels.js';
 
 const STREET = 16; // rows of street in front of the boardwalk
+const BOOST = 1.45; // how much stronger than faint the town is drawn: it is the era's showpiece
 const LOOP = 8;    // seconds in one round of the shootout
 const START = 0.4; // where t = 0 falls in the round: a shot just fired, its bullet in the air
 
@@ -172,8 +173,12 @@ export default () => {
     w = nw;
     h = nh;
     const rand = random(1885);
-    const gy = h - STREET;   // the boardwalk's lower edge: the buildings stand on it
-    const foot = h - 3;      // where the cover stands in the street
+    // The town stands well up the screen, clear of the message box (about 90 screen pixels, 66
+    // on a phone) so that the shootout is not hidden behind it; the street runs on down under
+    // the box to the bottom edge.
+    const lift = Math.max(w < 254 ? 22 : 30, Math.round(h * 0.2));
+    const gy = h - STREET - lift; // the boardwalk's lower edge: the buildings stand on it
+    const foot = gy + STREET - 3; // where the cover stands in the street
     const horizon = gy - 10;
 
     // The saloon on the left (half off the edge on a phone); the shootout in the street before it.
@@ -224,8 +229,8 @@ export default () => {
     }
 
     // Grit in the street, between the ruts.
-    const specks = Array.from({ length: Math.round(w / 5) }, () => ({
-      x: Math.round(rand() * w), y: gy + 1 + Math.round(rand() * (STREET - 2)),
+    const specks = Array.from({ length: Math.round(w * (h - gy) / 80) }, () => ({
+      x: Math.round(rand() * w), y: gy + 1 + Math.round(rand() * (h - gy - 2)),
     }));
 
     // The sun sets in the open stretch of street between the two bots.
@@ -259,9 +264,15 @@ export default () => {
 
   function draw(ctx, t, pal) {
     if (!L) return;
-    const tone = mixer(pal.bg);
+    const mix = mixer(pal.bg);
+    const tone = (colour, k) => mix(colour, Math.min(1, k * BOOST));
     const { gy, horizon, sun } = L;
     const u = (((t + START) % LOOP) + LOOP) % LOOP;
+
+    // The last of the sunset, a few thin bands of glow fading up from the horizon.
+    [[2, 0.14], [5, 0.11], [9, 0.08], [14, 0.06], [20, 0.04]].forEach(([dy, k]) => {
+      rect(ctx, 0, horizon - dy, w, 1, tone(pal.lineDeep, k));
+    });
 
     // The sun, low and banded, half sunk behind the horizon.
     const sunFill = tone(pal.lineDeep, 0.2);
@@ -304,8 +315,10 @@ export default () => {
       }
     });
 
-    // The street: packed dust, two wagon ruts, a scatter of grit.
-    rect(ctx, 0, gy, w, h - gy, tone(pal.second, 0.2));
+    // The street: packed dust, two wagon ruts, a scatter of grit, and the open ground below,
+    // a little darker.
+    rect(ctx, 0, gy, w, STREET, tone(pal.second, 0.2));
+    rect(ctx, 0, gy + STREET, w, h - gy - STREET, tone(pal.second, 0.14));
     const rut = tone(pal.second, 0.3);
     for (let x = 0; x < w; x += 11) {
       rect(ctx, x, gy + 5, 7, 1, rut);
@@ -316,8 +329,8 @@ export default () => {
 
     const c = {
       wall: tone(pal.second, 0.36), plank: tone(pal.second, 0.26), trim: tone(pal.accent, 0.38),
-      dark: tone(pal.bgDeep, 0.9), shade: tone(pal.rule, 0.45), sign: tone(pal.line, 0.4),
-      boards: tone(pal.second, 0.48),
+      dark: tone(pal.bgDeep, 0.9), shade: tone(pal.rule, 0.45), sign: tone(pal.line, 0.5),
+      boards: tone(pal.second, 0.48), lamp: tone(pal.lineDeep, 0.3),
     };
     if (L.tower !== null) waterTower(ctx, L.tower, gy, c);
     if (L.bank !== null) shopFront(ctx, L.bank, gy, 'BANK', 44, c);
@@ -334,7 +347,7 @@ export default () => {
     // The tumbleweed, bouncing along the street.
     const tx = Math.round(((t * 12 + w * 0.6) % (w + 30)) - 15);
     const hop = [0, 1, 2, 1][Math.floor(t * 4) % 4];
-    stamp(ctx, TUMBLEWEED[Math.floor(t * 4) % 2], tx, h - 10 - hop, { x: tone(pal.dim, 0.38) });
+    stamp(ctx, TUMBLEWEED[Math.floor(t * 4) % 2], tx, L.foot - 7 - hop, { x: tone(pal.dim, 0.38) });
 
     for (const s of L.shots) gunfire(ctx, s, u, pal, tone);
   }
@@ -353,7 +366,7 @@ function botStamp(ctx, s, x, y, flip, pal, tone) {
 
 // The saloon: a false front over a porch, its name up top, batwing doors at the middle, and an
 // upstairs window the third bot leans out of to fire, then ducks back into.
-function saloonFront(ctx, { gy, sx, win }, u, { wall, plank, trim, dark, shade, sign, boards }, pal, tone) {
+function saloonFront(ctx, { gy, sx, win }, u, { wall, plank, trim, dark, shade, sign, boards, lamp }, pal, tone) {
   rect(ctx, sx + 14, gy - 66, SW - 28, 10, wall);               // the raised centre of the front
   rect(ctx, sx + 10, gy - 61, SW - 20, 5, wall);
   rect(ctx, sx + 14, gy - 67, SW - 28, 1, trim);
@@ -379,8 +392,8 @@ function saloonFront(ctx, { gy, sx, win }, u, { wall, plank, trim, dark, shade, 
 
   rect(ctx, sx - 4, gy - 30, SW + 8, 1, trim);                  // the porch roof and its posts
   rect(ctx, sx - 3, gy - 29, SW + 6, 2, shade);
-  for (const wx of [sx + 7, sx + SW - 23]) {                    // downstairs windows
-    rect(ctx, wx, gy - 23, 16, 12, dark);
+  for (const wx of [sx + 7, sx + SW - 23]) {                    // downstairs windows, lamplit
+    rect(ctx, wx, gy - 23, 16, 12, lamp);
     rect(ctx, wx + 7, gy - 23, 1, 12, plank);
     rect(ctx, wx, gy - 18, 16, 1, plank);
   }
@@ -388,7 +401,7 @@ function saloonFront(ctx, { gy, sx, win }, u, { wall, plank, trim, dark, shade, 
   // as if somebody just pushed through.
   const door = sx + SW / 2 - 8;
   rect(ctx, door - 1, gy - 27, 18, 24, trim);
-  rect(ctx, door, gy - 26, 16, 23, dark);
+  rect(ctx, door, gy - 26, 16, 23, lamp);
   const swing = Math.floor(u * 5) % 20 < 2 ? 1 : 0;
   for (let i = 0; i < 7 - swing; i++) {
     const drop = Math.floor(i / 2);
