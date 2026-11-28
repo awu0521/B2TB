@@ -119,6 +119,28 @@
   --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%233dff8b' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
   --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%232f5a3d' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
 }
+[data-era='2248'] { /* 2248 Orbital Age: pearl, sea-glass and lilac light on a deep indigo sky. */
+  --bg: #1f1e30;
+  --bg-deep: #15141f;
+  --ink: #12111f;
+  --line: #8fe3e0;
+  --line-deep: #5fc4c9;
+  --bright: #d9f6ff;
+  --text: #d6d8f0;
+  --text-hi: #f4f3ff;
+  --accent: #b79cff;
+  --danger: #ff7f93;
+  --second: #4d3f8f;
+  --rule: #3b3a5e;
+  --dim: #9d9cc4;
+  --warp-hue: 230deg;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM1 1h5v1h-5zM0 3h7v1h-7zM1 5h5v1h-5zM2 6h3v1h-3z'/%3E%3C/svg%3E"); /* a ringed planet */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%238fe3e0' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f4f3ff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23b79cff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%233b3a5e' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
 
 /* ---------- 3. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -564,6 +586,36 @@ img, svg { display: block; }
 [data-era='1999'] .thinking-art i:nth-child(4) { height: 10px; animation-duration: 0.5s; }
 @keyframes trickle { to { background-position: 0 6px; } }
 
+/* 2248: an orrery, three moons circling a small sun on tilted orbits, each at its own pace,
+   the outer two over faint tracks. A moon is turned out along its orbit and back again, so
+   it stays upright, and the orbit is squashed to tilt it. */
+[data-era='2248'] .thinking-art { position: relative; width: 36px; }
+[data-era='2248'] .thinking-art::before,
+[data-era='2248'] .thinking-art::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 50%;
+}
+[data-era='2248'] .thinking-art::after { inset: 4px 6px; }
+[data-era='2248'] .thinking-art i {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  transform: scaleY(0.55) rotate(var(--at)) translateX(var(--r)) rotate(calc(-1 * var(--at))) scaleY(calc(1 / 0.55));
+  animation: orbit 1.6s linear infinite;
+}
+[data-era='2248'] .thinking-art i:nth-child(1) { top: calc(50% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; transform: none; animation: none; }
+[data-era='2248'] .thinking-art i:nth-child(2) { --r: 8px; --at: 30deg; }
+[data-era='2248'] .thinking-art i:nth-child(3) { --r: 12px; --at: 160deg; animation-duration: 2.8s; }
+[data-era='2248'] .thinking-art i:nth-child(4) { --r: 16px; --at: 280deg; animation-duration: 4.4s; }
+@keyframes orbit {
+  to { transform: scaleY(0.55) rotate(calc(var(--at) + 1turn)) translateX(var(--r)) rotate(calc(-1 * var(--at) - 1turn)) scaleY(calc(1 / 0.55)); }
+}
+
 /* ---------- 8. Message content (rendered markdown) ---------- */
 .md { position: relative; padding-left: 2.2ch; }
 .md::before { content: '>'; position: absolute; left: 0; top: 0; }
@@ -791,6 +843,8 @@ body::after {
 }
 /* 1999: the green phosphor blooms a little around the text. */
 [data-era='1999'] body { text-shadow: 0 0 4px color-mix(in srgb, var(--line) 30%, transparent); }
+/* 2248: a screen so fine that its scanlines have all but faded. */
+[data-era='2248'] body::after { opacity: 0.5; }
 
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-6px); } }
