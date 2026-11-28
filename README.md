@@ -22,6 +22,11 @@ Orbital Age). Everything per-era is defined in `server/personas.js`.
   than five seconds shows a seconds counter beside it) and its own bot: the era's `mascot`
   image from `public/assets/`, shown on the sign-in screen, on an empty chat and in the
   portal.
+- **Backdrop.** Behind the conversation each era has an animated pixel-art scene, drawn on a
+  canvas in the era's palette (`public/js/backdrop.js` runs it; each scene is a module in
+  `public/js/backdrops/`): the Great Wall with banners bearing 宋 waving along it (1085).
+  The scenes are faint so the text over them stays readable, and stand still if your
+  system asks for reduced motion.
 - **Wording.** Status lines, tool results, error headings and the like are worded per era.
 - **Vertical writing (1085).** The Song era bot writes only in Traditional Chinese, and the
   conversation is laid out like a classical book: each message is a column read top to

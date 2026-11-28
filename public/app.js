@@ -5,6 +5,7 @@ import { state, remember, providerById } from './js/store.js';
 import { $, mascot, setTheme } from './js/dom.js';
 import { initLogin, showLogin, hideLogin } from './js/login.js';
 import { initChat, showChat } from './js/chat.js';
+import { initBackdrop } from './js/backdrop.js';
 
 function show(screen) {
   document.body.dataset.screen = screen;
@@ -43,6 +44,7 @@ async function boot() {
   if (state.era) setTheme(state.era); // the remembered era's look, before the server has answered
   initLogin({ onEnter: enterChat });
   initChat({ onLeave: () => show('login') });
+  initBackdrop($('#backdrop'));
   const [providers] = await Promise.all([api.getProviders().catch(() => []), loadEras()]);
   state.providers = providers;
   // Go straight back to the chat only if the remembered provider is still signed in.
