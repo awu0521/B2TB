@@ -2,15 +2,14 @@
 
 A retro-themed agent harness that runs on your own machine. You chat in the browser with a bot
 that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1085,
-1955 or 1985), and behind the scenes it is a real coding agent powered by your existing **Claude** or
-**ChatGPT** subscription.
+1999 or 2248), and behind the scenes it is a real coding agent powered by your existing
+**Claude** or **ChatGPT** subscription.
 
 ## The four eras
 
 The time dial in the chat screen picks the year the bot lives in: 1085 (文機先生, Song
-Dynasty), 1885 (Deputy Rivets, Old West), 1955 (Sparky Sprocket, Atomic Age) or 1985 (Turbo
-Byte, arcade). Everything per-era is
-defined in `server/personas.js`.
+Dynasty), 1885 (Deputy Rivets, Old West), 1999 (Rollover, Y2K) or 2248 (Curator Vellum,
+Orbital Age). Everything per-era is defined in `server/personas.js`.
 
 - **Voice and knowledge.** The bot speaks in its era's voice and only knows what was known
   in its year: ask the 1885 deputy about aeroplanes and he has never heard of one. It still
@@ -19,9 +18,10 @@ defined in `server/personas.js`.
 - **Look.** The screen is laid out like a regular chat app: a sidebar with your chats, the
   conversation in a centred column, the message box at the bottom. Each era has its own
   palette and a few small details (same fonts and layout), its own thinking indicator (a
-  telegraph key, warming vacuum tubes, a loading bar; a wait of more than five seconds
-  shows a seconds counter beside it) and its own bot: the era's `mascot` image from
-  `public/assets/`, shown on the sign-in screen, on an empty chat and in the portal.
+  telegraph key, brush strokes, trickling green characters or an orrery; a wait of more
+  than five seconds shows a seconds counter beside it) and its own bot: the era's `mascot`
+  image from `public/assets/`, shown on the sign-in screen, on an empty chat and in the
+  portal.
 - **Wording.** Status lines, tool results, error headings and the like are worded per era.
 - **Vertical writing (1085).** The Song era bot writes only in Traditional Chinese, and the
   conversation is laid out like a classical book: each message is a column read top to
@@ -35,7 +35,7 @@ defined in `server/personas.js`.
   the new era's; the swirl unwinds and the new era's bot spirals back out to exactly where
   it stands on the page, so nothing moves when the portal closes. The swirl is played
   frame by frame from `public/assets/sparkle-frames.png` (the frames of
-  `sparkle-loop.gif` side by side) so that it keeps time with the trip. The three bots
+  `sparkle-loop.gif` side by side) so that it keeps time with the trip. The four bots
   share one framing (a square image, the bot filling its height, body on the centre line),
   so they are the same size everywhere. A reply already under way
   finishes in the era it started in; the next message uses the new one.
@@ -152,5 +152,7 @@ server/providers/          one adapter per CLI plus shared process, NDJSON and l
 server/test/               node:test suite and captured CLI output fixtures
 public/                    frontend
 test/                      tests for the frontend's pure modules
-design/                    the UI reference image, and the script that draws the 1955 bot
+design/                    the UI reference image; pixel-bot.mjs, what the drawn bots share,
+                           and draw-y2k-bot.mjs and draw-orbital-bot.mjs, which draw the 1999
+                           and 2248 bots
 ```

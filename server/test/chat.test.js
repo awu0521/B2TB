@@ -41,7 +41,7 @@ test('chat requests are validated before anything runs', (t) => {
   assert.equal(codeOf({ ...base, sessionId: '11111111-2222-4333-8444-555555555555' }), '404 session_not_found');
 
   const session = store.create('anthropic', '1885');
-  assert.equal(codeOf({ ...base, sessionId: session.id, era: '1985' }), 'ok', 'era may change per message');
+  assert.equal(codeOf({ ...base, sessionId: session.id, era: '1085' }), 'ok', 'era may change per message');
   assert.equal(codeOf({ ...base, sessionId: session.id, provider: 'openai' }), '400 provider_mismatch');
 });
 
@@ -94,7 +94,7 @@ async function turn(t, { events, crash, nativeId = null }) {
   const sent = [];
   const run = runTurn({
     provider: fakeProvider(events, crash),
-    era: '1955',
+    era: '1085',
     message: 'hi',
     session,
     store,
@@ -132,7 +132,7 @@ test('whatever was streamed is saved in order, with its era, when a turn is stop
     assert.equal(saved.nativeId, 'native-1');
     assert.deepEqual(saved.messages.map(({ at, ...message }) => message), [
       { role: 'user', text: 'hi' },
-      { role: 'bot', era: '1955', parts, ...mark },
+      { role: 'bot', era: '1085', parts, ...mark },
     ]);
   }
   assert.deepEqual(stopped.sent.at(-1), ['error', { code: 'aborted', message: 'The run was cancelled.' }]);
