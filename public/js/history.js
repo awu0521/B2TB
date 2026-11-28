@@ -1,7 +1,7 @@
 // Sidebar chat list: shows past sessions, opens or deletes them.
 
 import * as api from './api.js';
-import { state, providerById, say } from './store.js';
+import { state, providerById, say, sayWith } from './store.js';
 import { $, h } from './dom.js';
 
 let handlers;           // { onOpen(id), onDeleted(id) }, supplied by chat.js
@@ -40,7 +40,7 @@ async function remove(id) {
     await api.deleteSession(id);
     handlers.onDeleted(id);
   } catch (err) {
-    notice = `Couldn't delete that one: ${err.message}`;
+    notice = sayWith('deleteFailed', { error: err.message });
     return renderHistory();
   }
   await refreshHistory();
@@ -49,15 +49,15 @@ async function remove(id) {
 function sessionRow(session) {
   const provider = providerById(session.provider)?.name ?? session.provider;
   const meta = [provider, session.era, formatDate(session.updatedAt)].join(' · ');
-  const title = session.title || 'Untitled';
+  const title = session.title || say('untitled');
 
   const ask = (id) => { confirming = id; renderHistory(); };
   const actions = confirming === session.id
     ? h('span', { class: 'session-confirm' },
-        'Delete?',
-        h('button', { type: 'button', class: 'btn btn-danger', onclick: () => remove(session.id) }, 'Yep'),
-        h('button', { type: 'button', class: 'btn', 'data-focus': true, onclick: () => ask(null) }, 'Nope'))
-    : h('button', { type: 'button', class: 'btn session-delete', 'aria-label': `Delete chat: ${title}`, onclick: () => ask(session.id) }, 'Del');
+        say('confirmDelete'),
+        h('button', { type: 'button', class: 'btn btn-danger', onclick: () => remove(session.id) }, say('yes')),
+        h('button', { type: 'button', class: 'btn', 'data-focus': true, onclick: () => ask(null) }, say('no')))
+    : h('button', { type: 'button', class: 'btn session-delete', 'aria-label': sayWith('deleteChat', { title }), onclick: () => ask(session.id) }, say('del'));
 
   return h('div', { class: session.id === state.sessionId ? 'session is-current' : 'session' },
     h('button', { type: 'button', class: 'session-open', onclick: () => handlers.onOpen(session.id) },
@@ -69,5 +69,5 @@ function sessionRow(session) {
 function formatDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString([], { month: 'short', day: 'numeric' });
+  return date.toLocaleString(say('lang'), { month: 'short', day: 'numeric' });
 }

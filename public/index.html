@@ -41,7 +41,7 @@
       <h1 class="login-logo"><img src="assets/logo-banner.webp" width="2000" height="667" alt="Back to the Bot"></h1>
       <h2 id="login-heading" class="login-heading">Pick yer ride, partner</h2>
       <div id="providers" class="providers" aria-live="polite"></div>
-      <p class="login-note">
+      <p class="login-note" data-say="loginNote">
         Sign-in is handled by the official Claude Code and Codex CLIs on this machine.
         This app never sees your password or tokens.
       </p>
@@ -56,7 +56,7 @@
   <main id="chat" class="app" hidden>
     <aside id="sidebar" class="sidebar" aria-label="Chats">
       <header class="sidebar-head">
-        <h1 class="app-title">Back to the Bot</h1>
+        <h1 class="app-title" data-say="appTitle">Back to the Bot</h1>
         <svg class="stripe" viewBox="0 0 95 5" preserveAspectRatio="xMinYMid meet" shape-rendering="crispEdges" aria-hidden="true">
           <defs>
             <!-- Coloured from the era's palette in styles.css. -->
@@ -79,7 +79,7 @@
           <use href="#stripe-row" x="0" y="4"/>
         </svg>
       </header>
-      <button type="button" id="btn-new" class="btn btn-block">+ New chat</button>
+      <button type="button" id="btn-new" class="btn btn-block" data-say="newChat">+ New chat</button>
       <h2 id="history-title" class="sidebar-label">History</h2>
       <div id="history-list" class="session-list"></div>
       <footer class="sidebar-foot">
@@ -91,34 +91,34 @@
 
     <section class="main" aria-label="Chat">
       <header class="topbar">
-        <button type="button" id="btn-menu" class="btn btn-menu" aria-label="Toggle sidebar" aria-controls="sidebar">
+        <button type="button" id="btn-menu" class="btn btn-menu" aria-label="Toggle sidebar" data-say-label="menu" aria-controls="sidebar">
           <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
         </button>
         <fieldset class="dial">
-          <legend>Model</legend>
+          <legend data-say="model">Model</legend>
           <div id="provider-dial" class="dial-options"></div>
         </fieldset>
         <fieldset class="dial dial-era">
-          <legend>Time dial</legend>
+          <legend data-say="timeDial">Time dial</legend>
           <div id="era-dial" class="dial-options"></div>
         </fieldset>
       </header>
 
       <div class="transcript-wrap">
         <section id="transcript" class="transcript" aria-label="Conversation" tabindex="0"></section>
-        <button type="button" id="btn-latest" class="btn btn-latest" hidden>&#9660; Latest</button>
+        <button type="button" id="btn-latest" class="btn btn-latest" data-say="latest" hidden>&#9660; Latest</button>
       </div>
 
       <form id="composer" class="composer">
         <ul id="pending-files" class="attachment-list pending-files" aria-label="Files to send" hidden></ul>
         <p id="attachment-error" class="attachment-error" role="alert" hidden></p>
         <input type="file" id="attachment-input" multiple hidden>
-        <button type="button" id="btn-attach" class="send attach" aria-label="Attach files" title="Attach files">
+        <button type="button" id="btn-attach" class="send attach" aria-label="Attach files" title="Attach files" data-say-label="attach">
           <svg class="icon" aria-hidden="true"><use href="#i-attach"/></svg>
         </button>
         <label class="prompt-box">
           <span class="prompt-mark" aria-hidden="true">&gt;</span>
-          <textarea id="input" rows="1" aria-label="Message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
+          <textarea id="input" rows="1" aria-label="Message" data-say-label="message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
         </label>
         <button type="submit" id="btn-send" class="send" aria-label="Send message">
           <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>

@@ -27,7 +27,13 @@ Orbital Age). Everything per-era is defined in `server/personas.js`.
   conversation is laid out like a classical book: each message is a column read top to
   bottom, and the columns run from right to left, so each reply and each of your messages
   is a new column to the left of the last. The transcript scrolls sideways (a mouse wheel
-  pages through the columns) and code blocks stay horizontal.
+  pages through the columns). English in the transcript, such as a chat from before the dial
+  was turned to 1085, runs down the columns turned on its side, as in a Chinese book; code
+  blocks stay horizontal.
+- **All in Chinese (1085).** While the dial is on 1085 the whole app is in Chinese: buttons,
+  labels, the chat list, the sign-in screen. The app's fixed text is in `public/js/lines.js`,
+  in English; an era's `lines` can reword any of it, and a test checks that 1085 rewords all
+  of it.
 - **Time travel.** Turning the dial, or opening a past chat from another era, plays a
   portal transition of about two seconds (skipped if your system asks for reduced motion).
   A swirl winds up on the middle of the screen and the old era's bot is pulled along a

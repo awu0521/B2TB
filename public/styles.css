@@ -76,6 +76,8 @@
   --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236b3f3c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
 }
 [data-era='1085'] { /* 1085 Song Dynasty: imperial gold and cinnabar on plum lacquer, rice-paper text. */
+  /* The pixel font has no Chinese, so the era's text falls through to a book serif. */
+  --font-body: 'VT323', 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
   --bg: #26171f;
   --bg-deep: #190e14;
   --ink: #1d0f12;
@@ -160,6 +162,9 @@ body {
   -webkit-font-smoothing: none;
   overflow-wrap: anywhere;
 }
+
+/* The 1085 era's Chinese: its hairline strokes vanish without anti-aliasing. */
+[data-era='1085'] body { -webkit-font-smoothing: auto; }
 
 /* Text written by the user, the model or a tool keeps its own case. */
 .content { text-transform: none; letter-spacing: 0.02em; }
@@ -769,7 +774,8 @@ img, svg { display: block; }
    is at the left end and the transcript scrolls sideways (follow() in chat.js knows). With the
    writing mode turned, the layout's logical directions turn with it: what is "below" in the
    other eras is "to the left" here. The rules above use physical sides, so this section
-   restates them for the turned layout. Code blocks stay horizontal, as code does in print.
+   restates them for the turned layout. Latin text runs down the columns turned on its side,
+   as it does in a Chinese book. Code blocks stay horizontal, as code does in print.
    An empty chat keeps the usual layout, with only the greeting written vertically. */
 [data-era='1085'] .transcript,
 [data-era='1085'] .welcome-text {
@@ -778,6 +784,7 @@ img, svg { display: block; }
 }
 [data-era='1085'] .transcript:not(:has(> .welcome)) {
   writing-mode: vertical-rl;
+  width: 100%; /* its width is now its block size, which would otherwise grow with the columns */
   overflow: auto hidden;
   padding: 28px 32px 20px;
   font-size: 22px;

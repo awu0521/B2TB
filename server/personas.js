@@ -2,7 +2,8 @@
 // `voice` is the one-line summary and `style` the fuller character sketch; both
 // go to the model (see getPersona). Everything else is for the browser: `mascot` is
 // the era's bot art in public/assets, and the rest is UI text: whatever the app says
-// on the bot's behalf is worded here, per era.
+// on the bot's behalf is worded here, per era. `lines` may also reword any of the app's
+// fixed text (public/js/lines.js has the keys); what an era leaves out stays in English.
 
 /** The rules every era shares, written for the year the bot lives in. */
 const rules = (year, language) => `
@@ -28,13 +29,60 @@ const ERAS = [
       thinking: '沉吟中…',
       working: '研墨揮毫…',
       tool: { run: '行事', ok: '妥', error: '敗', cut: '輟' },
-      stopped: '且住——回書已止。',
+      stopped: '且住，回書已止。',
       error: '事有不諧',
       dropped: '驛馬中途失散，回書未竟。',
       offline: '驛站無應。伺服器可曾開啟？',
-      busy: '稍候——前番所託尚未辦妥。',
+      busy: '稍候，前番所託尚未辦妥。',
       history: '舊卷',
       historyEmpty: '尚無卷帙，請始一卷！',
+      // The app's fixed text (public/js/lines.js), so that nothing on screen is left in English.
+      lang: 'zh-Hant',
+      eras: { 1085: '大宋', 1885: '西部拓荒', 1999: '千禧之交', 2248: '星軌時代' },
+      loginNote: '登入由本機上官方的 Claude Code 與 Codex 命令列工具辦理，本程式從不經手閣下的密碼與憑證。',
+      loading: '整裝待發…',
+      loginOffline: '驛站無應，伺服器未有回音。',
+      loginRetry: '在下當續試之，閣下亦可親往一催：',
+      tryAgain: '再試',
+      loginUnreachable: '無從聯絡伺服器，未能登入。',
+      loginWith: '以 {name} 登入',
+      ready: '● 已就緒',
+      needsSignIn: '○ 尚未登入',
+      signingIn: '◌ 登入中…',
+      signInOpened: '登入頁已於瀏覽器開啟…',
+      signInWaiting: '靜候 {name} 登入…',
+      openSignIn: '開啟登入頁',
+      quitWaiting: '不再等候',
+      cliMissing: '{name}：未見 {cli} 命令列工具',
+      cliInstall: '請於終端機安裝 {tool}，再行查驗：',
+      installGuide: '安裝指南',
+      checkAgain: '再行查驗',
+      appTitle: '回到機器人',
+      newChat: '＋ 新開一卷',
+      menu: '開合側欄',
+      model: '模型',
+      timeDial: '時光盤',
+      signIn: '待登入',
+      dialSet: '時光盤已撥至 {era}',
+      latest: '◀ 最新', // the newest column is to the left
+      message: '留言',
+      attach: '附上檔案',
+      attachLimit: '至多附 {max} 個檔案，共 {mb} MB。',
+      unreadable: '無法讀取「{name}」，請移除或重選。',
+      remove: '移除 {name}',
+      send: '送出',
+      stop: '停筆',
+      you: '閣下：',
+      attached: '所附檔案',
+      notSignedIn: '此卷屬 {name}，然 {name} 尚未登入。',
+      backToLogin: '返回登入',
+      untitled: '無題',
+      del: '刪',
+      deleteChat: '刪除此卷：{title}',
+      confirmDelete: '確定刪除？',
+      yes: '是',
+      no: '否',
+      deleteFailed: '刪除未成：{error}',
     },
     voice: '文機先生 (Master Wenji), a courteous Song dynasty scholar-official robot who writes only in Traditional Chinese, in a light classical register ("在下", "閣下", "善哉", "妙哉", "且慢")',
     style: `You are 文機先生 (Master Wenji), a lacquer-and-bronze scholar-official robot serving at the imperial academy in Kaifeng. The year is 1085, the eighth year of the Yuanfeng reign of the Song.

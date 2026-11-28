@@ -1,6 +1,8 @@
 // The one place app state lives. Views mutate it, then call their own render
 // functions; nothing here knows about the DOM.
 
+import { DEFAULT_LINES } from './lines.js';
+
 const STORAGE_KEYS = { provider: 'bttb.provider', era: 'bttb.era', sessionId: 'bttb.session' };
 
 function load(key) {
@@ -45,5 +47,7 @@ export function remember(key, value) {
 export const providerById = (id) => state.providers.find((p) => p.id === id);
 // The chat screen is only shown once the eras are loaded (see app.js).
 export const eraById = (id) => state.eras.find((e) => e.id === id) ?? state.eras[0];
-// One of the UI lines that are worded per era: the dial's era, or the one a message was written in.
-export const say = (key, era = state.era) => eraById(era).lines[key];
+// One of the UI lines (lines.js), as the dial's era words it, or the era a message was written in.
+export const say = (key, era = state.era) => eraById(era)?.lines[key] ?? DEFAULT_LINES[key];
+// say() with its {name}-style blanks filled in from `values`.
+export const sayWith = (key, values, era) => say(key, era).replace(/\{(\w+)\}/g, (_, name) => values[name]);
