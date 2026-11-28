@@ -16,6 +16,7 @@ const SCALE = 3; // screen pixels per art pixel, the step of every pixel frame i
 // Keyed by data-era; an era not listed here has a plain background.
 const SCENES = {
   1085: () => import('./backdrops/song.js'),
+  1885: () => import('./backdrops/saloon.js'),
 };
 
 // The palette entries a scene may use, by their names in styles.css.
