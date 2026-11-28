@@ -1,6 +1,7 @@
 /* Back to the Bot — retro pixel terminal.
    Sections: 1 tokens · 2 eras · 3 base · 4 pixel parts · 5 login · 6 app layout
-             7 transcript · 8 message content · 9 composer · 10 chat list
+             7 transcript · 8 message content · 9 composer · 9b vertical writing (1085)
+             10 chat list
              11 CRT + motion · 12 small screens */
 
 /* ---------- 1. Tokens ---------- */
@@ -117,6 +118,28 @@
   --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f3ff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
   --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff62d4' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
   --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%234d3d94' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='1085'] { /* 1085 Song Dynasty: imperial gold and cinnabar on plum lacquer, rice-paper text. */
+  --bg: #26171f;
+  --bg-deep: #190e14;
+  --ink: #1d0f12;
+  --line: #e6b85c;
+  --line-deep: #c99441;
+  --bright: #f6d47c;
+  --text: #f1dfc4;
+  --text-hi: #fff3dc;
+  --accent: #e2594a;
+  --danger: #ff7d6b;
+  --second: #8c2b3d;
+  --rule: #5f3441;
+  --dim: #bc9e90;
+  --warp-hue: 330deg;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM1 1h5v1h-5zM0 2h2v3h-2zM5 2h2v3h-2zM1 5h5v1h-5zM2 6h3v1h-3z'/%3E%3C/svg%3E"); /* a coin with a square hole */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e6b85c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff3dc' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e2594a' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%235f3441' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
 }
 
 /* ---------- 3. Base ---------- */
@@ -567,6 +590,15 @@ img, svg { display: block; }
 [data-era='1985'] .thinking-art i { display: none; }
 @keyframes load { from { background-size: 0 10px; } }
 
+/* 1085: brush strokes inked one after another down the column. */
+[data-era='1085'] .thinking-art { gap: 5px; }
+[data-era='1085'] .thinking-art i { width: 6px; height: 14px; animation: wire 2s steps(1) infinite; }
+[data-era='1085'] .thinking-art i:nth-child(odd) { width: 14px; height: 6px; }
+[data-era='1085'] .thinking-art i:nth-child(1) { animation-delay: -2s; }
+[data-era='1085'] .thinking-art i:nth-child(2) { animation-delay: -1.5s; }
+[data-era='1085'] .thinking-art i:nth-child(3) { animation-delay: -1s; }
+[data-era='1085'] .thinking-art i:nth-child(4) { animation-delay: -0.5s; }
+
 /* ---------- 8. Message content (rendered markdown) ---------- */
 .md { position: relative; padding-left: 2.2ch; }
 .md::before { content: '>'; position: absolute; left: 0; top: 0; }
@@ -679,6 +711,81 @@ img, svg { display: block; }
 .send:active .icon { transform: translate(2px, -2px); }
 .send.is-stop { border-image-source: var(--frame-accent); color: var(--danger); }
 .send.is-stop:hover { background: var(--danger); color: var(--ink); }
+
+/* ---------- 9b. Vertical writing (1085) ---------- */
+/* The Song era lays the conversation out like a bound book: each message is a column of text
+   running top to bottom, and the columns follow one another from right to left, so the newest
+   is at the left end and the transcript scrolls sideways (follow() in chat.js knows). With the
+   writing mode turned, the layout's logical directions turn with it: what is "below" in the
+   other eras is "to the left" here. The rules above use physical sides, so this section
+   restates them for the turned layout. Code blocks stay horizontal, as code does in print.
+   An empty chat keeps the usual layout, with only the greeting written vertically. */
+[data-era='1085'] .transcript,
+[data-era='1085'] .welcome-text {
+  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  -webkit-font-smoothing: auto;
+}
+[data-era='1085'] .transcript:not(:has(> .welcome)) {
+  writing-mode: vertical-rl;
+  overflow: auto hidden;
+  padding: 28px 32px 20px;
+  font-size: 22px;
+  line-height: 1.75;
+  letter-spacing: 0.12em;
+}
+/* The greeting has the space below the bot's name; capping its height makes it wrap into more columns. */
+[data-era='1085'] .welcome-text {
+  writing-mode: vertical-rl;
+  align-self: start;
+  max-height: max(5.5em, calc(50dvh - var(--bot) / 2 - 130px));
+  font-size: 24px;
+  line-height: 1.6;
+  letter-spacing: 0.15em;
+}
+
+[data-era='1085'] .msg { margin: 0 0 0 40px; }
+[data-era='1085'] .msg-note { margin: 0 0 0 28px; font-size: 18px; }
+[data-era='1085'] .msg-body .msg-note { margin: 0 0 0 6px; text-align: start; }
+[data-era='1085'] .msg-bot .msg-side .icon { margin: 0; }
+/* The rule beside a reply runs along its top edge, where its lines begin. */
+[data-era='1085'] .msg-body { padding: 16px 0 0; border-left: 0; border-top: 4px solid transparent; }
+[data-era='1085'] .msg-bot .msg-body { border-top-color: var(--accent); }
+[data-era='1085'] .msg-error .msg-body { border-top-color: var(--danger); border-top-style: dashed; }
+[data-era='1085'] .msg-name { letter-spacing: 0.3em; }
+/* The traveller's own message: a framed column of its own, beside the reply it answers. */
+[data-era='1085'] .msg-user { justify-content: flex-start; }
+[data-era='1085'] .msg-user .msg-body { max-width: none; max-height: 100%; padding: 12px 6px; border: 6px solid transparent; border-image: var(--frame-rule) 3 / 6px; }
+
+[data-era='1085'] .md { padding: 0; }
+[data-era='1085'] .md::before { content: none; }
+[data-era='1085'] .md > * { margin: 0 0 0 0.8em; }
+[data-era='1085'] .md > :last-child { margin: 0; }
+[data-era='1085'] .md + .tool,
+[data-era='1085'] .tool + .md { margin-top: 0; margin-right: 0.5em; }
+[data-era='1085'] .md ul,
+[data-era='1085'] .md ol { padding: 2em 0 0; }
+[data-era='1085'] .md ul > li::before { width: 14px; height: 1.4em; margin: 0; margin-inline: -1.6em 0.2em; }
+[data-era='1085'] .md code { padding: 4px 0; }
+[data-era='1085'] .md pre {
+  writing-mode: horizontal-tb;
+  max-width: min(64ch, 70vw);
+  max-height: 100%;
+  overflow: auto;
+  margin-left: 0.8em;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+}
+[data-era='1085'] .md pre code { font-family: inherit; }
+[data-era='1085'] .md pre[data-lang]::before { margin: 0 0 4px; }
+
+[data-era='1085'] .tool { max-width: none; max-height: 100%; margin: 0 2px; font-size: 19px; }
+[data-era='1085'] .tool-dots { flex-basis: 2em; min-width: 0; min-height: 2em; width: 0; height: auto; border-bottom: 0; border-left: 3px dotted var(--rule); }
+[data-era='1085'] .tool-error .tool-status { padding: 6px 0; }
+
+[data-era='1085'] .thinking { margin: 0 0 0 4px; }
+[data-era='1085'] .thinking-art { width: 22px; height: auto; }
+[data-era='1085'] .transcript .cursor { width: 0.95em; height: 0.55em; margin: 0.2em 0 0; vertical-align: baseline; }
 
 /* ---------- 10. Chat list (sidebar) ---------- */
 .session-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; scrollbar-color: var(--rule) transparent; }

@@ -28,7 +28,7 @@ let onLeave;                     // () => void: back to the login screen
 const nodes = new Map();         // message → its element in the transcript
 const dirty = new Set();         // messages changed since the last paint
 let paintTimer = null;
-let lastHeight = 0;              // transcript scrollHeight after the previous follow()
+let lastLength = 0;              // transcript scroll length after the previous follow()
 let arrival = null;              // timer for the redraw in the middle of a time-travel transition
 
 export function initChat(options) {
@@ -45,6 +45,7 @@ export function initChat(options) {
   });
   $('#input').addEventListener('input', fitInput);
   $('#transcript').addEventListener('scroll', onScroll);
+  $('#transcript').addEventListener('wheel', onWheel, { passive: false });
   $('#btn-latest').addEventListener('click', () => follow(true));
   $('#btn-new').addEventListener('click', newChat);
   $('#btn-menu').addEventListener('click', toggleSidebar);
@@ -437,25 +438,47 @@ function updateMessage(message) {
   old.replaceWith(mount(message));
 }
 
-// Is the view within reach of the bottom of a transcript `height` pixels tall?
-function atBottom(height) {
+// The 1085 era writes the transcript in vertical columns read right to left (styles.css), so
+// the newest output is at the left end and "the bottom" is the left edge, where scrollLeft
+// counts down from 0. These measure and scroll along whichever way the transcript runs.
+const vertical = (transcript) => getComputedStyle(transcript).writingMode.startsWith('vertical');
+const extent = (transcript) => (vertical(transcript) ? transcript.scrollWidth : transcript.scrollHeight);
+
+// Is the view within reach of the end of a transcript `length` pixels long?
+function atBottom(length) {
   const transcript = $('#transcript');
-  return height - transcript.scrollTop - transcript.clientHeight < NEAR_BOTTOM_PX;
+  const left = vertical(transcript)
+    ? length - transcript.clientWidth + transcript.scrollLeft
+    : length - transcript.scrollTop - transcript.clientHeight;
+  return left < NEAR_BOTTOM_PX;
 }
 
 function onScroll() {
-  $('#btn-latest').hidden = atBottom($('#transcript').scrollHeight);
+  $('#btn-latest').hidden = atBottom(extent($('#transcript')));
 }
 
-// Called after output is added. The view stays glued to the bottom only if it
-// was there before the new output arrived (measured against the old height,
-// not a scroll event, which can lag behind), so it never fights a reader who
-// scrolled up. They get a jump-to-latest button instead.
+// A mouse wheel only scrolls up and down; in vertical writing that should page through the
+// columns instead, downwards meaning on to newer ones (to the left).
+function onWheel(event) {
+  const transcript = $('#transcript');
+  if (!vertical(transcript) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  if (event.target.closest('pre')) return; // code blocks scroll on their own
+  event.preventDefault();
+  transcript.scrollLeft -= event.deltaMode === 1 ? event.deltaY * 24 : event.deltaY;
+}
+
+// Called after output is added. The view stays glued to the end only if it was there
+// before the new output arrived (measured against the old length, not a scroll event,
+// which can lag behind), so it never fights a reader who scrolled away. They get a
+// jump-to-latest button instead.
 function follow(force = false) {
   const transcript = $('#transcript');
-  if (force || atBottom(lastHeight)) transcript.scrollTop = transcript.scrollHeight;
-  lastHeight = transcript.scrollHeight;
-  $('#btn-latest').hidden = atBottom(lastHeight);
+  if (force || atBottom(lastLength)) {
+    if (vertical(transcript)) transcript.scrollLeft = -transcript.scrollWidth;
+    else transcript.scrollTop = transcript.scrollHeight;
+  }
+  lastLength = extent(transcript);
+  $('#btn-latest').hidden = atBottom(lastLength);
 }
 
 function renderMessage(message) {

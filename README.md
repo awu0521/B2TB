@@ -1,14 +1,15 @@
 # Back to the Bot
 
 A retro-themed agent harness that runs on your own machine. You chat in the browser with a bot
-that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1955 or
-1985), and behind the scenes it is a real coding agent powered by your existing **Claude** or
+that talks like it is from another era (an 1885 Old West cowboy robot by default, or 1085,
+1955 or 1985), and behind the scenes it is a real coding agent powered by your existing **Claude** or
 **ChatGPT** subscription.
 
-## The three eras
+## The four eras
 
-The time dial in the chat screen picks the year the bot lives in: 1885 (Deputy Rivets, Old
-West), 1955 (Sparky Sprocket, Atomic Age) or 1985 (Turbo Byte, arcade). Everything per-era is
+The time dial in the chat screen picks the year the bot lives in: 1085 (文機先生, Song
+Dynasty), 1885 (Deputy Rivets, Old West), 1955 (Sparky Sprocket, Atomic Age) or 1985 (Turbo
+Byte, arcade). Everything per-era is
 defined in `server/personas.js`.
 
 - **Voice and knowledge.** The bot speaks in its era's voice and only knows what was known
@@ -22,6 +23,11 @@ defined in `server/personas.js`.
   shows a seconds counter beside it) and its own bot: the era's `mascot` image from
   `public/assets/`, shown on the sign-in screen, on an empty chat and in the portal.
 - **Wording.** Status lines, tool results, error headings and the like are worded per era.
+- **Vertical writing (1085).** The Song era bot writes only in Traditional Chinese, and the
+  conversation is laid out like a classical book: each message is a column read top to
+  bottom, and the columns run from right to left, so each reply and each of your messages
+  is a new column to the left of the last. The transcript scrolls sideways (a mouse wheel
+  pages through the columns) and code blocks stay horizontal.
 - **Time travel.** Turning the dial, or opening a past chat from another era, plays a
   portal transition of about two seconds (skipped if your system asks for reduced motion).
   A swirl winds up on the middle of the screen and the old era's bot is pulled along a
@@ -30,8 +36,8 @@ defined in `server/personas.js`.
   it stands on the page, so nothing moves when the portal closes. The swirl is played
   frame by frame from `public/assets/sparkle-frames.png` (the frames of
   `sparkle-loop.gif` side by side) so that it keeps time with the trip. The three bots
-  share one framing (a square image, the bot filling its height, body on the centre line)
-  and one palette, so they are the same size everywhere. A reply already under way
+  share one framing (a square image, the bot filling its height, body on the centre line),
+  so they are the same size everywhere. A reply already under way
   finishes in the era it started in; the next message uses the new one.
 - **Switching model.** The Claude / ChatGPT picker next to the time dial switches in place.
   A chat belongs to the model that started it, so switching with a chat open starts a new
@@ -131,7 +137,7 @@ server/security.js         Host / Origin / content-type guard
 server/chat.js             one chat turn: validate, run, stream, record
 server/sse.js              SSE writer
 server/sessions.js         session store
-server/personas.js         the three eras: prompts, and every UI line that is worded per era
+server/personas.js         the four eras: prompts, and every UI line that is worded per era
 server/static.js           serves public/
 server/util.js             small shared helpers
 server/providers/          one adapter per CLI plus shared process, NDJSON and login helpers
