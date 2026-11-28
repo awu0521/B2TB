@@ -106,11 +106,11 @@ export default () => {
       w = nw;
       h = nh;
       const next = random(1085);
-      // The wall stands well up the screen, clear of the message box (about 90 screen pixels,
-      // 66 on a phone) so that it is not hidden behind it; the hillside runs on down under the
-      // box to the bottom edge. Above it, a little more scenery on a tall screen.
-      const ground = h - Math.max(w < 254 ? 22 : 30, Math.round(h * 0.2));
-      const room = Math.min(h * 0.36, 150);
+      // The wall stands just clear of the message box (about 90 screen pixels, 66 on a phone)
+      // so that it is not hidden behind it; the hillside runs on down under the box. Above it, a
+      // little more scenery on a tall screen.
+      const ground = h - (w < 254 ? 22 : 30);
+      const room = Math.min(h * 0.42, 170);
       near = ridge(next, w, ground - 10, 14, 220);
       mid = ridge(next, w, ground - 40, 14, 140);
       far = ridge(next, w, ground - 42, room - 42, 160, 1.6);
@@ -213,7 +213,11 @@ export default () => {
         }
       }
       columns(ctx, 0, w - 1, fade(pal.rule, 0.44), (x) => [mid[x], near[x] - mid[x]]);
-      columns(ctx, 0, w - 1, fade(pal.bgDeep, 0.55), (x) => [near[x], h - near[x]]);
+      // The front hillside, below the near wall, with terraces following its line.
+      columns(ctx, 0, w - 1, fade(pal.rule, 0.3), (x) => [near[x], h - near[x]]);
+      for (const [dy, k] of [[5, 0.3], [11, 0.22], [18, 0.16]]) {
+        columns(ctx, 0, w - 1, fade(pal.rule, k), (x) => (x % 7 < 5 ? [near[x] + dy, 1] : null));
+      }
 
       wall(ctx, mid, farTowers, FAR, pal, front, 0.75);
       for (const tower of farTowers) flag(ctx, tower.x + 3, tower.top - 1 - FAR.pole, FAR, tower.phase, t, pal, 0.75);
