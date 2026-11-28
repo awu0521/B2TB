@@ -3,6 +3,7 @@
 // into DOM and is re-run for a message whenever it changes.
 
 import * as api from './api.js';
+import { ATTACHMENT_LIMIT_TEXT, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './attachment-limits.js';
 import { state, remember, providerById, eraById, say } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { $, h, icon, mascot, setTheme } from './dom.js';
@@ -30,6 +31,7 @@ const dirty = new Set();         // messages changed since the last paint
 let paintTimer = null;
 let lastLength = 0;              // transcript scroll length after the previous follow()
 let arrival = null;              // timer for the redraw in the middle of a time-travel transition
+let pendingFiles = [];
 
 export function initChat(options) {
   onLeave = options.onLeave;
@@ -44,6 +46,17 @@ export function initChat(options) {
     if (!state.run) sendMessage();
   });
   $('#input').addEventListener('input', fitInput);
+  const fileInput = $('#attachment-input');
+  $('#btn-attach').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const files = [...pendingFiles, ...fileInput.files];
+    fileInput.value = '';
+    if (files.length > MAX_ATTACHMENTS || files.reduce((total, file) => total + file.size, 0) > MAX_ATTACHMENT_BYTES) {
+      setAttachmentError(ATTACHMENT_LIMIT_TEXT);
+      return;
+    }
+    setPendingFiles(files);
+  });
   $('#transcript').addEventListener('scroll', onScroll);
   $('#transcript').addEventListener('wheel', onWheel, { passive: false });
   $('#btn-latest').addEventListener('click', () => follow(true));
@@ -85,6 +98,7 @@ function tuckSidebar() {
 
 function newChat() {
   stop();
+  setPendingFiles([]);
   remember('sessionId', null);
   state.messages = [];
   tuckSidebar();
@@ -105,6 +119,7 @@ function setProvider(id) {
 // Back to the login screen. Only this app forgets the provider; the CLI stays signed in.
 function leave() {
   stop();
+  setPendingFiles([]);
   remember('provider', null);
   remember('sessionId', null);
   state.messages = [];
@@ -113,6 +128,7 @@ function leave() {
 
 async function openSession(id, { travel = true } = {}) {
   stop();
+  setPendingFiles([]);
   tuckSidebar();
   let session;
   try {
@@ -220,17 +236,28 @@ function portalBot(holder, era) {
 
 // ---------- Sending and streaming ----------
 
+function encodeAttachment(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, data: reader.result.split(',')[1] });
+    reader.onerror = () => reject(new Error(`Could not read “${file.name}”. Remove it or select it again.`));
+    reader.readAsDataURL(file);
+  });
+}
+
 async function sendMessage() {
   const input = $('#input');
   const text = input.value.trim();
-  if (!text || state.run) return;
+  const files = pendingFiles;
+  if ((!text && !files.length) || state.run) return;
   input.value = '';
-  fitInput();
+  setPendingFiles([]);
 
+  const user = { role: 'user', text, attachments: files.map(({ name }) => ({ name })) };
   const bot = { role: 'bot', era: state.era, parts: [], streaming: true, status: 'thinking', stopped: false, quietSince: Date.now() };
   const run = new AbortController();
   state.run = run;
-  addMessages({ role: 'user', text }, bot);
+  addMessages(user, bot);
   follow(true);
   renderComposer();
 
@@ -242,20 +269,31 @@ async function sendMessage() {
 
   const request = { provider: state.provider, era: state.era, message: text };
   if (state.sessionId) request.sessionId = state.sessionId;
+  let accepted = false;
   try {
-    await api.streamChat(request, { signal: run.signal, onEvent: (event, data) => onStreamEvent(bot, event, data) });
+    if (files.length) request.attachments = await Promise.all(files.map(encodeAttachment));
+    await api.streamChat(request, {
+      signal: run.signal,
+      onEvent(event, data) {
+        if (event === 'session') accepted = true;
+        onStreamEvent(bot, event, data);
+      },
+    });
   } catch (err) {
     if (err.name === 'AbortError') {
       bot.stopped = true;
-    } else {
-      addMessages({ role: 'error', code: err.code, message: describe(err) });
+    } else if (state.run === run) {
       // The server no longer has this chat; the next send starts a new one.
       if (err.code === 'session_not_found') remember('sessionId', null);
-      // Refused before any reply started: hand the text back for another go.
-      if (err.code !== 'dropped' && !bot.parts.length && !input.value) {
-        input.value = text;
+      if (!accepted && err.code !== 'dropped') {
+        // Restore a rejected draft, while keeping any text already typed for the next turn.
+        state.messages = state.messages.filter((item) => item !== user && item !== bot);
+        renderTranscript();
+        input.value = [text, input.value].filter(Boolean).join('\n');
         fitInput();
+        setPendingFiles(files);
       }
+      addMessages({ role: 'error', code: err.code, message: describe(err) });
     }
   }
 
@@ -382,10 +420,39 @@ function renderComposer() {
   fitInput();
 
   const running = Boolean(state.run);
+  $('#btn-attach').disabled = running;
   const button = $('#btn-send');
   button.classList.toggle('is-stop', running);
   button.setAttribute('aria-label', running ? 'Stop reply' : 'Send message');
   button.replaceChildren(icon(running ? 'stop' : 'send'));
+}
+
+function setAttachmentError(message) {
+  const error = $('#attachment-error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function setPendingFiles(files) {
+  pendingFiles = files;
+  setAttachmentError('');
+  const list = $('#pending-files');
+  list.hidden = !files.length;
+  list.replaceChildren(...files.map((file, index) =>
+    attachmentItem(file.name, h('button', {
+      type: 'button',
+      class: 'btn',
+      'aria-label': `Remove ${file.name}`,
+      onclick: () => {
+        setPendingFiles(files.filter((_, i) => i !== index));
+        (list.children[index] ?? list.lastElementChild)?.querySelector('button')?.focus();
+        if (!pendingFiles.length) $('#btn-attach').focus();
+      },
+    }, '×'))));
+}
+
+function attachmentItem(name, button) {
+  return h('li', {}, h('span', {}, name), button);
 }
 
 // Grow the textarea with its content (CSS caps the height) and flag emptiness
@@ -486,7 +553,10 @@ function renderMessage(message) {
     case 'user':
       return h('article', { class: 'msg msg-user' },
         h('span', { class: 'sr-only' }, 'You:'),
-        h('div', { class: 'msg-body content' }, message.text));
+        h('div', { class: 'msg-body content' },
+          Boolean(message.attachments?.length) && h('ul', { class: 'attachment-list sent-files', 'aria-label': 'Attached files' },
+            message.attachments.map(({ name }) => attachmentItem(name))),
+          message.text && h('div', {}, message.text)));
     case 'bot':
       return renderBot(message);
     case 'error':

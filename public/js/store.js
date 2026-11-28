@@ -22,7 +22,7 @@ export const state = {
   sessionId: load('sessionId'),
 
   // Current transcript. Each message is one of:
-  //   { role: 'user', text }
+  //   { role: 'user', text, attachments?: [{ name }] }
   //   { role: 'bot', era, parts: [{ type: 'text', text } | { type: 'tool', id, name, summary, status }],
   //     stopped, streaming, status, quietSince }
   //   { role: 'error', code, message }
