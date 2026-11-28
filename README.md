@@ -1,3 +1,8 @@
+# Our inspiration: 
+For this hackathon, we wanted to build around the theme of "Back to the Future". None of us had actually seen the movie, so we used the project as a reason to learn about the franchise. What we learned ended up shaping the whole app, and we hid easter eggs throughout for fans.
+
+The idea came from a simple "what if": what if you could travel back in time and get help from a coding assistant that only knows what people knew in that year? That became Back to the Bot, a retro chat app where each bot fully plays its era but still does real coding work on your files. 
+
 # Back to the Bot
 
 A retro-themed agent harness that runs on your own machine. You chat in the browser with a bot
