@@ -462,11 +462,13 @@ img, svg { display: block; }
   width: fit-content;
   margin: 0 auto;
   padding: 10px 16px;
-  background: var(--bg);
   color: var(--text-hi);
   font: 26px/1.4 var(--font-display);
   letter-spacing: 0;
-  text-shadow: 0 0 12px var(--accent);
+  /* No box behind the years: a dark outline keeps them readable over the swirl. */
+  text-shadow:
+    -2px 0 0 var(--bg-deep), 2px 0 0 var(--bg-deep), 0 -2px 0 var(--bg-deep), 0 2px 0 var(--bg-deep),
+    0 0 12px var(--accent);
   white-space: nowrap;
 }
 
