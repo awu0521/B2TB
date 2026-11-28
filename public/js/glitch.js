@@ -7,8 +7,8 @@
 import { state, eraById } from './store.js';
 import { $, mascot } from './dom.js';
 
-const FIRST_MS = [60_000, 180_000]; // the first glitch comes after a minute to three
-const AGAIN_MS = [240_000, 480_000]; // and, if waved off, again a few minutes later
+const FIRST_MS = [30_000, 90_000]; // the first glitch comes after half a minute to a minute and a half
+const AGAIN_MS = FIRST_MS;          // and, if waved off, again just as soon
 const RETRY_MS = 20_000;            // the chat is busy: look again shortly
 const SOON_MS = 1500;               // with ?glitch in the address
 const JOLT_MS = 650;                // the screen jolt (styles.css, section 10b)
