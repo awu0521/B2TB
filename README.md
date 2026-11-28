@@ -12,14 +12,34 @@ that talks like it is from another era (an 1885 Old West cowboy robot by default
 
 ## The welcome screen
 
-The app opens on a plain, modern chat page ("Where should we begin?"). Sending a prompt there,
-or clicking any of its buttons, plays a glitchy speed-up to 88 mph and a trip through the
-swirl into a new, empty chat in the oldest era on the time dial. The page is only a decoy:
-what is typed there is thrown away, never sent to a model or saved as a chat. "Oldest" is
-the era with the smallest year in `server/personas.js`, so an earlier era added there
-becomes the starting point with no other change. If no model is signed in yet, the sign-in
-screen comes first. Its markup is in `public/index.html`, its styles in `public/welcome.css`
-and its behaviour in `public/js/welcome.js`.
+The app opens on a plain, modern chat page ("Where should we begin?"). It is only a decoy:
+what is typed there is thrown away, never sent to a model or saved as a chat. Sending a
+prompt, or clicking any of its buttons, plays a short intro (about ten seconds) and then
+opens a new, empty chat in the oldest era on the time dial:
+
+1. The page starts to shake, and the heading turns into the pixel font and types out "Wait
+   what is going on?".
+2. A pixel-art speedometer comes up under it and climbs to 88 mph, where it rattles and
+   puffs pixel smoke.
+3. A portal opens in the middle of the screen. The time car drives in from the left trailing
+   smoke, as if to pass by, but the portal's pull bends it off course and draws it into the
+   eye while the portal keeps growing.
+4. The portal swallows the screen into a white flash, behind which the chat screen appears.
+
+"Oldest" is the era with the smallest year in `server/personas.js` (1085 today), so an
+earlier era added there becomes the starting point with no other change. If no model is
+signed in yet, the sign-in screen comes first. If your system asks for reduced motion, the
+intro is skipped and the chat opens straight away.
+
+**Sound.** The intro plays `public/assets/time-travel.mp3`, fading it in at the start and out
+at the flash; without that file it is silent. To use another sound, put it in
+`public/assets/` and change `TRIP_SOUND` in `public/js/welcome.js` (MP3, WAV, OGG and M4A are
+served). The server only learns new file types when it starts, so restart it after changing
+`server/static.js`.
+
+The screen's markup is in `public/index.html`, its styles in `public/welcome.css` and its
+behaviour, including the intro's timeline, in `public/js/welcome.js`. The car is
+`public/assets/time-car.svg`.
 
 ## The four eras
 
@@ -62,7 +82,9 @@ Orbital Age). Everything per-era is defined in `server/personas.js`.
   A swirl winds up on the middle of the screen and the old era's bot is pulled along a
   spiral into its eye; at the peak there is a flash, behind which the colours change to
   the new era's; the swirl unwinds and the new era's bot spirals back out to exactly where
-  it stands on the page, so nothing moves when the portal closes. The swirl is played
+  it stands on the page, so nothing moves when the portal closes. The years of the trip
+  ("1885 >> 1085") show near the bottom, outlined straight over the swirl with no box
+  behind them. The swirl is played
   frame by frame from `public/assets/sparkle-frames.png` (the frames of
   `sparkle-loop.gif` side by side) so that it keeps time with the trip. The four bots
   share one framing (a square image, the bot filling its height, body on the centre line),
@@ -175,11 +197,13 @@ server/chat.js             one chat turn: validate, run, stream, record
 server/sse.js              SSE writer
 server/sessions.js         session store
 server/personas.js         the four eras: prompts, and every UI line that is worded per era
-server/static.js           serves public/
+server/static.js           serves public/ (including the SVG and audio files the welcome intro uses)
 server/util.js             small shared helpers
 server/providers/          one adapter per CLI plus shared process, NDJSON and login helpers
 server/test/               node:test suite and captured CLI output fixtures
 public/                    frontend
+public/js/welcome.js       the welcome screen and its intro: timeline, speedometer, smoke, sound
+public/welcome.css         the welcome screen's and intro's styles
 test/                      tests for the frontend's pure modules
 design/                    the UI reference image; pixel-bot.mjs, what the drawn bots share,
                            and draw-y2k-bot.mjs and draw-orbital-bot.mjs, which draw the 1999
