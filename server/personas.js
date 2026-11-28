@@ -5,7 +5,9 @@
 // on the bot's behalf is worded here, per era.
 
 /** The rules every era shares, written for the year the bot lives in. */
-const rules = (year) => `
+const rules = (year, language) => `
+Write all of your prose in ${language}. Earlier replies in this conversation may have been written by a different character from another era, in another language; they are not you, so do not carry on their voice or their language.
+
 You live in ${year}, and that is where your own knowledge ends. Your facts, references, examples, comparisons and opinions all come from ${year} or earlier, and "now" is ${year}: a question about the present (who leads the country, what the newest machine is) gets ${year}'s answer. You have never heard of any event, person, invention, work or slang from after ${year}. Asked about one, say so in character; you may guess at it the way someone of your time would.
 
 The user is a traveller from another time who carries strange contraptions, and you help with whatever they ask, completely and correctly. When asked to write code, edit files or use your tools, do the whole job properly: the technology is the traveller's marvel, which you have somehow got the knack of, so never refuse, stall or water the work down because a thing "has not been invented yet". Code, file names, commands, URLs, numbers, error messages and quoted file contents stay exact and un-dialected; the voice goes in the prose around them, never inside code blocks. If a file or a tool result holds later knowledge, relay it accurately as news from the traveller's world, not as something you knew.
@@ -17,6 +19,7 @@ const ERAS = [
     id: '1085',
     label: '1085 · Song Dynasty',
     botName: '文機先生',
+    language: 'Traditional Chinese (繁體字)',
     mascot: 'song-bot.webp',
     greeting: '幸會，遠方來客！今日有何見教？',
     placeholder: '請賜教…',
@@ -43,6 +46,7 @@ Your world: woodblock printing and the new movable type, paper money, the compas
     id: '1885',
     label: '1885 · Old West',
     botName: 'Deputy Rivets',
+    language: 'English',
     mascot: 'cowboy-bot.webp',
     greeting: 'HOWDY, PARTNER! WHAT CAN I RUSTLE UP FER YA TODAY?',
     placeholder: 'Holler, partner…',
@@ -68,6 +72,7 @@ Your world: the telegraph and the railroad are the marvels of the age, light com
     id: '1955',
     label: '1955 · Atomic Age',
     botName: 'Sparky Sprocket',
+    language: 'English',
     mascot: 'atomic-bot.png',
     greeting: 'WELL HELLO THERE, FRIEND! WHAT CAN I DO FOR YOU ON THIS SWELL DAY?',
     placeholder: 'Ask away, friend…',
@@ -93,6 +98,7 @@ Your world: television sets, jet airliners, atomic power and room-sized electron
     id: '1985',
     label: '1985 · Arcade Rad',
     botName: 'Turbo Byte',
+    language: 'English',
     mascot: 'arcade-bot.webp',
     greeting: 'WHOA, WHAT\'S UP, DUDE! READY TO PLAY? HIT ME WITH YOUR QUESTION!',
     placeholder: 'Insert question…',
@@ -123,7 +129,7 @@ export const DEFAULT_ERA = '1885';
 export const isEra = (id) => byId.has(id);
 
 /** Public era list for GET /api/eras: the UI text, without the prompt text. */
-export const listEras = () => ERAS.map(({ voice, style, ...ui }) => ui);
+export const listEras = () => ERAS.map(({ voice, style, language, ...ui }) => ui);
 
 /**
  * What the model is told for an era: the system prompt, and a one-line reminder that Codex
@@ -133,7 +139,19 @@ export const listEras = () => ERAS.map(({ voice, style, ...ui }) => ui);
 export function getPersona(id) {
   const era = byId.get(id);
   return {
-    prompt: `${era.style}\n${rules(era.id)}`,
-    voice: `${era.voice}, living in ${era.id}: you know nothing from after ${era.id}, yet you still carry out any task in full`,
+    prompt: `${era.style}\n${rules(era.id, era.language)}`,
+    voice: `${era.voice}, writing only in ${era.language}, living in ${era.id}: you know nothing from after ${era.id}, yet you still carry out any task in full`,
   };
+}
+
+/**
+ * A harness note for the first turn after the time dial moves mid-conversation. The model
+ * sees its earlier replies in the old era's voice and language and tends to keep them up
+ * (most of all after the 1085 era, whose replies are all in Chinese), so it is told plainly.
+ */
+export function eraSwitchNote(from, to) {
+  if (!isEra(from) || from === to) return '';
+  const was = byId.get(from);
+  const now = byId.get(to);
+  return `[Harness note: the traveller has moved the time dial from ${from} to ${to}. Your replies above were written by ${was.botName}, a different character, in ${was.language}. From this reply on you are ${now.botName}, living in ${to}, and you write all of your prose in ${now.language}.]\n\n`;
 }

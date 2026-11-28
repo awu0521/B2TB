@@ -19,3 +19,13 @@ test('every era gives the browser the same UI lines, and the model its year', ()
     assert.ok(voice.includes(era.botName) && voice.includes(`nothing from after ${era.id}`));
   }
 });
+
+test('switching era mid-conversation tells the model its new character and language', async () => {
+  const { eraSwitchNote } = await import('../personas.js');
+  assert.equal(eraSwitchNote(undefined, '1885'), '');
+  assert.equal(eraSwitchNote('1885', '1885'), '');
+  const note = eraSwitchNote('1085', '1885');
+  assert.ok(note.includes('Deputy Rivets') && note.includes('English') && note.includes('文機先生'));
+  assert.ok(getPersona('1885').voice.includes('English'));
+  assert.ok(getPersona('1085').voice.includes('Traditional Chinese'));
+});

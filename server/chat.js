@@ -1,7 +1,7 @@
 // POST /api/chat: validates the request, runs one agent turn through the
 // provider adapter, streams it to the client as SSE and records the transcript.
 import { HttpError } from './http.js';
-import { getPersona, isEra } from './personas.js';
+import { eraSwitchNote, getPersona, isEra } from './personas.js';
 import { getProvider } from './providers/index.js';
 import { openSse } from './sse.js';
 import { isUuid, truncate } from './util.js';
@@ -84,7 +84,9 @@ function interruptionNote(last) {
  * turn ends; a reply the user stopped is saved even when empty, and marked `stopped`.
  */
 export async function runTurn({ provider, era, message, session, store, send, signal }) {
-  const prompt = interruptionNote(session.messages.at(-1)) + message;
+  // The era the model last answered in (an era switch with no reply since needs no note yet).
+  const lastEra = session.messages.findLast((entry) => entry.role === 'bot')?.era;
+  const prompt = eraSwitchNote(lastEra, era) + interruptionNote(session.messages.at(-1)) + message;
   session.era = era;
   session.title ||= truncate(message, 60);
   session.messages.push({ role: 'user', text: message, at: new Date().toISOString() });
