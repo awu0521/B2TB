@@ -3,8 +3,8 @@
 // into DOM and is re-run for a message whenever it changes.
 
 import * as api from './api.js';
-import { ATTACHMENT_LIMIT_TEXT, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './attachment-limits.js';
-import { state, remember, providerById, eraById, say } from './store.js';
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_MB } from './attachment-limits.js';
+import { state, remember, providerById, eraById, say, sayWith } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { $, h, icon, mascot, setTheme } from './dom.js';
 import { initHistory, refreshHistory, renderHistory } from './history.js';
@@ -52,7 +52,7 @@ export function initChat(options) {
     const files = [...pendingFiles, ...fileInput.files];
     fileInput.value = '';
     if (files.length > MAX_ATTACHMENTS || files.reduce((total, file) => total + file.size, 0) > MAX_ATTACHMENT_BYTES) {
-      setAttachmentError(ATTACHMENT_LIMIT_TEXT);
+      setAttachmentError(sayWith('attachLimit', { max: MAX_ATTACHMENTS, mb: MAX_ATTACHMENT_MB }));
       return;
     }
     setPendingFiles(files);
@@ -153,7 +153,7 @@ async function openSession(id, { travel = true } = {}) {
     state.messages.push({
       role: 'error',
       code: 'not_logged_in',
-      message: `This chat belongs to ${provider?.name ?? session.provider}, which isn't signed in.`,
+      message: sayWith('notSignedIn', { name: provider?.name ?? session.provider }),
     });
   }
   if (travel) timeTravel(from);
@@ -165,7 +165,10 @@ function setEra(id) {
   const from = state.era;
   if (id === from) return;
   remember('era', id);
-  if (state.messages.length) state.messages.push({ role: 'note', text: `Time dial set to ${eraById(id).label}` });
+  if (state.messages.length) {
+    const { year, name } = eraLabel(eraById(id));
+    state.messages.push({ role: 'note', text: sayWith('dialSet', { era: `${year} · ${name}` }) });
+  }
   timeTravel(from);
 }
 
@@ -241,7 +244,7 @@ function encodeAttachment(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve({ name: file.name, data: reader.result.split(',')[1] });
-    reader.onerror = () => reject(new Error(`Could not read “${file.name}”. Remove it or select it again.`));
+    reader.onerror = () => reject(new Error(sayWith('unreadable', { name: file.name })));
     reader.readAsDataURL(file);
   });
 }
@@ -393,16 +396,22 @@ function renderChat() {
 
 function renderControls() {
   renderDial($('#provider-dial'), 'provider', state.provider, setProvider, state.providers.map((provider) => (
-    { id: provider.id, label: provider.name, detail: provider.loggedIn ? '' : 'sign in' })));
+    { id: provider.id, label: provider.name, detail: provider.loggedIn ? '' : say('signIn') })));
   // "1885 · Old West": the year is the label and the name the detail.
   renderDial($('#era-dial'), 'era', eraById(state.era).id, setEra, state.eras.map((era) => {
-    const [label, ...detail] = era.label.split(' · ');
-    return { id: era.id, label, detail: detail.join(' · ') };
+    const { year, name } = eraLabel(era);
+    return { id: era.id, label: year, detail: name };
   }));
 
   const provider = providerById(state.provider);
   const name = provider?.name ?? state.provider ?? '';
   $('#provider-badge').textContent = provider?.plan ? `${name} · ${provider.plan}` : name;
+}
+
+// An era's year and name ("1885", "Old West"), the name as the dial's era words it (its `eras` line).
+function eraLabel(era) {
+  const [year, ...name] = era.label.split(' · ');
+  return { year, name: say('eras')[era.id] ?? name.join(' · ') };
 }
 
 // A row of pick-one buttons. Narrow screens show each option's label without its detail (styles.css).
@@ -422,9 +431,10 @@ function renderComposer() {
 
   const running = Boolean(state.run);
   $('#btn-attach').disabled = running;
+  $('#btn-attach').title = say('attach');
   const button = $('#btn-send');
   button.classList.toggle('is-stop', running);
-  button.setAttribute('aria-label', running ? 'Stop reply' : 'Send message');
+  button.setAttribute('aria-label', say(running ? 'stop' : 'send'));
   button.replaceChildren(icon(running ? 'stop' : 'send'));
 }
 
@@ -443,7 +453,7 @@ function setPendingFiles(files) {
     attachmentItem(file.name, h('button', {
       type: 'button',
       class: 'btn',
-      'aria-label': `Remove ${file.name}`,
+      'aria-label': sayWith('remove', { name: file.name }),
       onclick: () => {
         setPendingFiles(files.filter((_, i) => i !== index));
         (list.children[index] ?? list.lastElementChild)?.querySelector('button')?.focus();
@@ -490,14 +500,23 @@ function addMessages(...messages) {
   if (!state.messages.length) transcript.replaceChildren(); // the welcome makes way
   state.messages.push(...messages);
   transcript.append(...messages.map(mount));
-  for (const message of messages) if (message.role === 'error') announce(`Error: ${message.message}`);
+  for (const message of messages) if (message.role === 'error') announce(`${say('error')}: ${message.message}`);
   follow();
 }
 
 function mount(message) {
   const node = renderMessage(message);
+  node.classList.toggle('across', !inChinese(message));
   nodes.set(message, node);
   return node;
+}
+
+// The 1085 era sets the transcript in vertical columns (styles.css), where a message that is
+// not in Chinese, such as an English chat from before the dial was turned, is set across the
+// page instead of lying on its side. A reply is in its era's language, the rest in their text's.
+function inChinese(message) {
+  if (message.role === 'bot') return say('lang', message.era).startsWith('zh');
+  return /\p{Script=Han}/u.test(message.text ?? message.message);
 }
 
 function updateMessage(message) {
@@ -530,7 +549,7 @@ function onScroll() {
 function onWheel(event) {
   const transcript = $('#transcript');
   if (!vertical(transcript) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-  if (event.target.closest('pre')) return; // code blocks scroll on their own
+  if (event.target.closest('pre, .across')) return; // code and messages set across scroll on their own
   event.preventDefault();
   transcript.scrollLeft -= event.deltaMode === 1 ? event.deltaY * 24 : event.deltaY;
 }
@@ -553,9 +572,9 @@ function renderMessage(message) {
   switch (message.role) {
     case 'user':
       return h('article', { class: 'msg msg-user' },
-        h('span', { class: 'sr-only' }, 'You:'),
+        h('span', { class: 'sr-only' }, say('you')),
         h('div', { class: 'msg-body content' },
-          Boolean(message.attachments?.length) && h('ul', { class: 'attachment-list sent-files', 'aria-label': 'Attached files' },
+          Boolean(message.attachments?.length) && h('ul', { class: 'attachment-list sent-files', 'aria-label': say('attached') },
             message.attachments.map(({ name }) => attachmentItem(name))),
           message.text && h('div', {}, message.text)));
     case 'bot':
@@ -636,5 +655,5 @@ function renderError(message) {
     h('div', { class: 'msg-body' },
       h('div', { class: 'msg-name' }, say('error')),
       h('p', { class: 'content' }, message.message),
-      signIn && h('button', { type: 'button', class: 'btn', onclick: leave }, 'Back to login')));
+      signIn && h('button', { type: 'button', class: 'btn', onclick: leave }, say('backToLogin'))));
 }
