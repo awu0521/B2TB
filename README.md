@@ -95,6 +95,17 @@ Orbital Age). Everything per-era is defined in `server/personas.js`.
   one (the old one stays in the sidebar). Picking a model that is not signed in takes you
   to the sign-in screen.
 
+## The minigame
+
+Now and then, while you are in a chat, the screen glitches and the era's bot asks (in its own
+words) whether you would like to go back to your own time. Yes opens **Back to the Road**, a
+three-lane arcade runner in `public/game/`, starting in the chat's current year. Grab the era's
+tokens to reach 88 mph and the screen glitches out: you land in the chat one era further on
+(1085 → 1885 → 1999 → 2248 → 1085), through the usual portal from the old year's bot to the new
+one's. Three bumps and you land back in the year you started in. The game takes all its colours
+from the era's palette, copied from `public/styles.css` into `public/game/game.css`. Add
+`?glitch` to the address to have the glitch come within a couple of seconds.
+
 ## Prerequisites
 
 - Node.js 22 or newer (no npm dependencies).

@@ -233,17 +233,6 @@
       </form>
     </section>
 
-    <!-- Time-travel transition, played when the era changes (timeTravel in chat.js). -->
-    <div id="warp" class="warp" aria-hidden="true" hidden>
-      <!-- The swirl's twelve frames side by side, from a few sparks to the full swirl. -->
-      <div class="warp-swirl"><img id="warp-frames" class="sparkle" src="assets/sparkle-frames.png" alt=""></div>
-      <!-- The old era's bot, which goes in, and the new era's, which comes out. -->
-      <div id="warp-from" class="warp-bot"></div>
-      <div id="warp-to" class="warp-bot"></div>
-      <div id="warp-flash" class="warp-flash"></div>
-      <p id="warp-years" class="warp-years"></p>
-    </div>
-
     <!-- Now and then a time machine glitches into the chat (glitch.js); yes opens the minigame. -->
     <div id="glitch" class="glitch" hidden>
       <div class="glitch-card" role="alertdialog" aria-modal="true" aria-labelledby="glitch-title" aria-describedby="glitch-note">
@@ -257,6 +246,18 @@
       </div>
     </div>
   </main>
+
+  <!-- Time-travel transition, played when the era changes (timeTravel in chat.js). It sits outside
+       the chat so that a trip back from the minigame can play it over the sign-in screen too. -->
+  <div id="warp" class="warp" aria-hidden="true" hidden>
+    <!-- The swirl's twelve frames side by side, from a few sparks to the full swirl. -->
+    <div class="warp-swirl"><img id="warp-frames" class="sparkle" src="assets/sparkle-frames.png" alt=""></div>
+    <!-- The old era's bot, which goes in, and the new era's, which comes out. -->
+    <div id="warp-from" class="warp-bot"></div>
+    <div id="warp-to" class="warp-bot"></div>
+    <div id="warp-flash" class="warp-flash"></div>
+    <p id="warp-years" class="warp-years"></p>
+  </div>
 
   <!-- Screen readers get whole bot replies here instead of every streamed fragment. -->
   <div id="live" class="sr-only" aria-live="polite"></div>

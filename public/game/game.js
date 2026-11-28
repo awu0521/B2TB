@@ -642,7 +642,7 @@ function update(dt) {
     if (t > 0.2) S.fire.push({ z: 0.15, x: S.carLane, born: S.time });
     if (!S.warp.gone && t >= WARP_OUT) {
       S.warp.gone = true;
-      location.href = chatUrl(nextEra());
+      location.href = `${chatUrl(nextEra())}&from=${era().id}`;
     }
   }
   for (const f of S.fire) f.z -= dz;

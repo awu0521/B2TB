@@ -88,11 +88,16 @@ export async function showChat() {
   $('#input').focus();
 }
 
-// Back from the minigame: the dial turns to the year the car drove to, with the usual trip.
+// Back from the minigame: the dial turns to the year the car drove to. After a win (88 mph) the
+// game also says where the car set off from, and the portal plays from that year's bot to the
+// new one's, like the trip from the welcome screen.
 function arriveFromGame() {
-  const era = state.gameEra;
+  const { gameEra: era, gameFrom: from } = state;
   state.gameEra = null;
-  if (era && state.eras.some((e) => e.id === era)) setEra(era);
+  state.gameFrom = null;
+  if (!era || !state.eras.some((e) => e.id === era)) return;
+  if (state.eras.some((e) => e.id === from) && from !== era) remember('era', from);
+  setEra(era);
 }
 
 // ---------- Sidebar ----------
@@ -188,10 +193,11 @@ function setEra(id) {
   $('#input').focus();
 }
 
-// The era in `state` has already changed; this shows it: the trip described at WARP.
-function timeTravel(from) {
+// The era in `state` has already changed; this shows it: the trip described at WARP. `arrive`
+// redraws the screen in the new era at the flash (the chat, unless app.js says otherwise).
+export function timeTravel(from, arrive = renderChat) {
   clearTimeout(arrival);
-  if (from === state.era || REDUCED_MOTION.matches) return renderChat();
+  if (from === state.era || REDUCED_MOTION.matches) return arrive();
   const warp = $('#warp');
   warp.getAnimations({ subtree: true }).forEach((animation) => animation.cancel()); // a trip still under way
   $('#warp-years').textContent = `${from} >> ${state.era}`;
@@ -200,7 +206,7 @@ function timeTravel(from) {
   portalBot($('#warp-from'), from);
   $('#warp-to').replaceChildren();
   arrival = setTimeout(() => {
-    renderChat();
+    arrive();
     if ($('.welcome-bot')) aimPortal(); // no bot on the new screen: this one comes out where the old one went in
     portalBot($('#warp-to'), state.era);
   }, WARP_MS * WARP.peak);
