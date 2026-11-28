@@ -379,6 +379,13 @@ img, svg { display: block; }
 }
 
 .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The era's scene (backdrop.js), behind everything else in the chat column. .app is fixed, so
+   it is the stacking context, and z-index -1 puts the scene under the column's contents but
+   over the page background. The canvas is a whole number of art pixels, so it may run a
+   little past the column's bottom right; it stands on the bottom edge, where scenes have
+   their ground. */
+.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.backdrop canvas { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; }
 .topbar {
   display: flex;
   align-items: center;
