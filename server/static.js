@@ -53,6 +53,13 @@ export function resolveStatic(pathname, root = PUBLIC_DIR) {
 
 export function serveStatic(req, res, pathname) {
   const file = resolveStatic(pathname);
+  // A folder asked for without its trailing slash (/game) gets one, so the page's
+  // relative links (game.css, game.js) resolve inside the folder.
+  if (file && !pathname.endsWith('/') && path.basename(file) === 'index.html' && path.extname(pathname) === '') {
+    res.writeHead(301, { Location: `${pathname}/` });
+    res.end();
+    return;
+  }
   if (!file) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found');

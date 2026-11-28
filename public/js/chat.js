@@ -8,6 +8,7 @@ import { state, remember, providerById, eraById, say, sayWith } from './store.js
 import { renderMarkdown } from './markdown.js';
 import { $, h, icon, mascot, setTheme } from './dom.js';
 import { initHistory, refreshHistory, renderHistory } from './history.js';
+import { initGlitch, scheduleGlitch } from './glitch.js';
 
 const RENDER_INTERVAL_MS = 30;   // streamed deltas are painted at most this often
 const NEAR_BOTTOM_PX = 40;
@@ -68,6 +69,7 @@ export function initChat(options) {
   $('#btn-scrim').addEventListener('click', toggleSidebar);
   // "Toggled" means the opposite thing on each side of the breakpoint, so crossing it starts afresh.
   NARROW.addEventListener('change', () => document.body.classList.remove('sidebar-toggled'));
+  initGlitch();
   initHistory({
     onOpen: openSession,
     onDeleted: (id) => { if (id === state.sessionId) newChat(); },
@@ -81,7 +83,21 @@ export async function showChat() {
   refreshHistory();
   if (state.sessionId) await openSession(state.sessionId, { travel: false });
   else renderTranscript();
+  arriveFromGame();
+  scheduleGlitch();
   $('#input').focus();
+}
+
+// Back from the minigame: the dial turns to the year the car drove to. After a win (88 mph) the
+// game also says where the car set off from, and the portal plays from that year's bot to the
+// new one's, like the trip from the welcome screen.
+function arriveFromGame() {
+  const { gameEra: era, gameFrom: from } = state;
+  state.gameEra = null;
+  state.gameFrom = null;
+  if (!era || !state.eras.some((e) => e.id === era)) return;
+  if (state.eras.some((e) => e.id === from) && from !== era) remember('era', from);
+  setEra(era);
 }
 
 // ---------- Sidebar ----------
@@ -177,10 +193,11 @@ function setEra(id) {
   $('#input').focus();
 }
 
-// The era in `state` has already changed; this shows it: the trip described at WARP.
-function timeTravel(from) {
+// The era in `state` has already changed; this shows it: the trip described at WARP. `arrive`
+// redraws the screen in the new era at the flash (the chat, unless app.js says otherwise).
+export function timeTravel(from, arrive = renderChat) {
   clearTimeout(arrival);
-  if (from === state.era || REDUCED_MOTION.matches) return renderChat();
+  if (from === state.era || REDUCED_MOTION.matches) return arrive();
   const warp = $('#warp');
   warp.getAnimations({ subtree: true }).forEach((animation) => animation.cancel()); // a trip still under way
   $('#warp-years').textContent = `${from} >> ${state.era}`;
@@ -189,7 +206,7 @@ function timeTravel(from) {
   portalBot($('#warp-from'), from);
   $('#warp-to').replaceChildren();
   arrival = setTimeout(() => {
-    renderChat();
+    arrive();
     if ($('.welcome-bot')) aimPortal(); // no bot on the new screen: this one comes out where the old one went in
     portalBot($('#warp-to'), state.era);
   }, WARP_MS * WARP.peak);

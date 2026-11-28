@@ -47,6 +47,12 @@ export const DEFAULT_LINES = {
   notSignedIn: "This chat belongs to {name}, which isn't signed in.",
   backToLogin: 'Back to login',
 
+  // The time machine that glitches into the chat now and then (glitch.js)
+  glitchTitle: "Hey! Don'tcha wanna go back to yer own time?",
+  glitchNote: "A runaway time machine just busted through the telegraph wire. Get her up to 88 and she'll carry ye one era on; take a tumble and ye stay put.",
+  glitchGo: 'Saddle up',
+  glitchStay: "Nah, I'll stay put",
+
   // Chat list
   untitled: 'Untitled',
   del: 'Del',

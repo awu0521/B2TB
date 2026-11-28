@@ -6,7 +6,7 @@ import * as api from './js/api.js';
 import { state, remember, providerById, oldestEra } from './js/store.js';
 import { $, mascot, setTheme } from './js/dom.js';
 import { initLogin, showLogin, hideLogin } from './js/login.js';
-import { initChat, showChat } from './js/chat.js';
+import { initChat, showChat, timeTravel } from './js/chat.js';
 import { initWelcome, showWelcome } from './js/welcome.js';
 import { initBackdrop } from './js/backdrop.js';
 
@@ -66,16 +66,55 @@ async function enterChat(providerId) {
   show('chat');
 }
 
+// The minigame links back as /?era=<year>, plus &from=<year> after a win. Take both out of the
+// address bar (a reload should not travel again) and keep them for showChat.
+function takeGameEra() {
+  const url = new URL(location.href);
+  const era = url.searchParams.get('era');
+  state.gameFrom = url.searchParams.get('from');
+  if (!era) return null;
+  url.searchParams.delete('era');
+  url.searchParams.delete('from');
+  history.replaceState(null, '', url);
+  return era;
+}
+
 async function boot() {
+  state.gameEra = takeGameEra();
   if (state.era) setTheme(state.era); // the remembered era's look, before the server has answered
   initLogin({ onEnter: enterChat });
   initChat({ onLeave: () => show('login') });
   initWelcome({ onTravel: travelFromWelcome });
   initBackdrop($('#backdrop'));
-  // The welcome screen needs nothing from the server, so it shows at once.
-  show('welcome');
   ready = Promise.all([api.getProviders().catch(() => []), loadEras()])
     .then(([providers]) => { state.providers = providers; });
+  // Back from the minigame: no welcome screen, straight into the year it brought back.
+  if (state.gameEra) return returnFromGame();
+  // The welcome screen needs nothing from the server, so it shows at once.
+  show('welcome');
+}
+
+// Signed in, the chat turns to the game's year itself (arriveFromGame in chat.js). Signed out,
+// the year becomes the dial's and sign-in comes first; after a win the portal still plays over
+// the sign-in screen, from the year the car left to the one it reached.
+async function returnFromGame() {
+  await ready;
+  if (providerById(state.provider)?.loggedIn) return enterChat(state.provider);
+  const { gameEra: era, gameFrom: from } = state;
+  state.gameEra = null;
+  state.gameFrom = null;
+  const known = (id) => state.eras.some((e) => e.id === id);
+  if (!known(era)) return show('login');
+  if (known(from) && from !== era) {
+    remember('era', from);
+    setTheme(from);
+    show('login');
+    remember('era', era);
+    return timeTravel(from, () => { setTheme(state.era); show('login'); });
+  }
+  remember('era', era);
+  setTheme(state.era);
+  show('login');
 }
 
 boot();

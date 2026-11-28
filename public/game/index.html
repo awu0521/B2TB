@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-era="1885">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Back to the Road</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Press+Start+2P&family=VT323&display=swap">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <header class="hud">
+      <div class="hud-col">
+        <span class="hud-big">YEAR <span id="year">1885</span></span>
+        <span class="hud-small">score <span id="score">0</span></span>
+      </div>
+      <div class="hud-col hud-mid"><span class="hud-big up" id="lives">3UP</span></div>
+      <div class="hud-col hud-right">
+        <span class="hud-big" id="meter"><span id="mph">00</span> MPH</span>
+        <span class="hud-small">next stop <span id="next">1999</span></span>
+      </div>
+    </header>
+
+    <div class="banner" id="banner" aria-live="polite">
+      <img class="banner-bot" id="bannerBot" src="../assets/cowboy-bot.webp" alt="">
+      <div class="banner-year" id="bannerYear"></div>
+      <div class="banner-name" id="bannerName"></div>
+    </div>
+
+    <section class="screen" id="title">
+      <h1>BACK TO<br>THE ROAD</h1>
+      <ul class="panel how">
+        <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd> to switch lanes (tap or swipe on a phone)</li>
+        <li>Grab the glowing <b>tokens</b>: +2 mph each</li>
+        <li>Reach <b>88 mph</b> and you glitch into the chat in <b class="next">1999</b></li>
+        <li>Three bumps and you land back in the chat in <b class="here">1885</b></li>
+      </ul>
+      <button class="big-btn" id="startBtn" type="button">START ENGINE</button>
+      <p class="note" id="bestTitle"></p>
+      <p class="note"><kbd>P</kbd> pause &middot; <kbd>M</kbd> sound &middot; <kbd>C</kbd> back to the chat</p>
+    </section>
+
+    <section class="screen hidden" id="over">
+      <h2>TRIP OVER</h2>
+      <p class="landing">landing back in <b class="here">1885</b>&hellip;</p>
+      <dl class="panel stats">
+        <dt>tokens</dt><dd id="finalCells">0</dd>
+        <dt>score</dt><dd id="finalScore">0</dd>
+        <dt>best</dt><dd id="finalBest">0</dd>
+      </dl>
+      <button class="big-btn" id="landNow" type="button">LAND NOW</button>
+    </section>
+
+    <section class="screen hidden" id="paused">
+      <h2>PAUSED</h2>
+      <button class="big-btn" id="resumeBtn" type="button">RESUME</button>
+      <a class="btn to-chat" href="../">back to the chat in <span class="here">1885</span></a>
+    </section>
+
+    <button class="btn corner corner-right" id="muteBtn" type="button" aria-label="Toggle sound">sound on</button>
+  </main>
+  <script src="game.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+/* Back to the Road. The era colours below are copied from the chat app's stylesheet
+   (public/styles.css, section 2), so each year of the game matches its chat. game.js sets
+   data-era on <html> and reads the same tokens to paint the road. */
+:root {
+  --font-body: 'VT323', ui-monospace, Menlo, monospace;
+  --font-display: 'Press Start 2P', var(--font-body);
+  --notch: polygon(
+    6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 3px 6px, 3px 3px, 6px 3px);
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h-2zM4 0h2v1h-2zM0 1h7v2h-7zM1 3h5v1h-5zM2 4h3v1h-3zM3 5h1v1h-1z'/%3E%3C/svg%3E");
+}
+:root, [data-era='1885'] {
+  --bg: #1f171c;
+  --bg-deep: #150f13;
+  --ink: #1c1213;     /* text on a filled shape */
+  --line: #f2a45e;    /* frames and buttons */
+  --line-deep: #e98a52;
+  --bright: #fcc37e;  /* robot, cursor, code */
+  --text: #f2cba0;    /* body text */
+  --text-hi: #fce5c0;
+  --accent: #e07a55;  /* names, labels, dividers */
+  --danger: #ff7a66;  /* errors */
+  --second: #8c4a34;  /* the second big button */
+  --rule: #6b3f3c;    /* dashed rules, quiet frames */
+  --dim: #b5957f;     /* secondary text, 4.5:1+ on --bg */
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM3 1h1v1h-1zM0 2h7v1h-7zM1 3h5v1h-5zM2 4h3v1h-3zM1 5h2v1h-2zM4 5h2v1h-2zM1 6h1v1h-1zM5 6h1v1h-1z'/%3E%3C/svg%3E"); /* sheriff star */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2a45e' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fce5c0' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e07a55' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236b3f3c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='1085'] {
+  --bg: #26171f;
+  --bg-deep: #190e14;
+  --ink: #1d0f12;
+  --line: #e6b85c;
+  --line-deep: #c99441;
+  --bright: #f6d47c;
+  --text: #f1dfc4;
+  --text-hi: #fff3dc;
+  --accent: #e2594a;
+  --danger: #ff7d6b;
+  --second: #8c2b3d;
+  --rule: #5f3441;
+  --dim: #bc9e90;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM1 1h5v1h-5zM0 2h2v3h-2zM5 2h2v3h-2zM1 5h5v1h-5zM2 6h3v1h-3z'/%3E%3C/svg%3E"); /* a coin with a square hole */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e6b85c' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff3dc' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e2594a' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%235f3441' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='1999'] {
+  --bg: #1e2720;
+  --bg-deep: #141b16;
+  --ink: #0d1a11;
+  --line: #6fe08f;
+  --line-deep: #45b86c;
+  --bright: #b4ffc6;
+  --text: #c5ecce;
+  --text-hi: #ecfff1;
+  --accent: #3dff8b;
+  --danger: #ff6f61;
+  --second: #1d6b3f;
+  --rule: #2f5a3d;
+  --dim: #8fb79a;
+  --glow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v1h-6zM0 1h2v2h-2zM3 1h4v2h-4zM0 3h7v1h-7zM0 4h1v2h-1zM6 4h1v2h-1zM0 6h7v1h-7z'/%3E%3C/svg%3E"); /* a floppy disk */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%236fe08f' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ecfff1' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%233dff8b' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%232f5a3d' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+[data-era='2248'] {
+  --bg: #1f1e30;
+  --bg-deep: #15141f;
+  --ink: #12111f;
+  --line: #8fe3e0;
+  --line-deep: #5fc4c9;
+  --bright: #d9f6ff;
+  --text: #d6d8f0;
+  --text-hi: #f4f3ff;
+  --accent: #b79cff;
+  --danger: #ff7f93;
+  --second: #4d3f8f;
+  --rule: #3b3a5e;
+  --dim: #9d9cc4;
+  --glow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM1 1h5v1h-5zM0 3h7v1h-7zM1 5h5v1h-5zM2 6h3v1h-3z'/%3E%3C/svg%3E"); /* a ringed planet */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%238fe3e0' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-hi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f4f3ff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-accent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23b79cff' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+  --frame-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%233b3a5e' d='M2 0h5v1H2zM1 1h1v1H1zM7 1h1v1H7zM0 2h1v5H0zM8 2h1v5H8zM1 7h1v1H1zM7 7h1v1H7zM2 8h5v1H2z'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text);
+  font: 20px/1.2 var(--font-body);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+[data-era='1085'] body { font-family: var(--font-body), 'Noto Serif TC', serif; }
+
+.stage { position: relative; height: 100dvh; width: 100vw; overflow: hidden; background: var(--bg-deep); }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#world { z-index: 0; }
+#fx { z-index: 2; pointer-events: none; }
+
+
+/* ---------- HUD ---------- */
+/* One line across the top, arcade style: the year, lives as "3UP", the speed. */
+.hud {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: max(14px, env(safe-area-inset-top)) 18px 0;
+  pointer-events: none;
+}
+.hud-col { display: grid; gap: 4px; }
+.hud-mid { justify-items: center; }
+.hud-right { justify-items: end; text-align: right; }
+.hud-big {
+  font: clamp(12px, 2.2vw, 18px)/1 var(--font-display);
+  color: var(--line);
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 var(--bg-deep);
+}
+.hud-small { font-size: 18px; color: var(--dim); text-shadow: 1px 1px 0 var(--bg-deep); }
+.up { color: color-mix(in srgb, var(--danger) 70%, var(--text-hi)); animation: up 1.2s steps(2) infinite; }
+@keyframes up { 50% { opacity: 0.55; } }
+#meter.full { color: var(--bright); animation: pulse 0.3s steps(2) infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+
+/* Scanlines over the whole game, like the chat's. */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.18) 2px 3px);
+}
+
+/* ---------- Arrival banner ---------- */
+.banner {
+  position: absolute;
+  z-index: 3;
+  inset: 22% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+}
+.banner.show { animation: banner 2.6s ease-out forwards; }
+@keyframes banner {
+  0% { opacity: 0; transform: translateY(12px); }
+  12% { opacity: 1; transform: none; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.banner-bot {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px var(--rule)) drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  animation: bob 1.4s steps(2, jump-none) infinite;
+}
+@keyframes bob { 50% { transform: translateY(-4px); } }
+.banner-year { font: 40px/1 var(--font-display); color: var(--bright); text-shadow: var(--glow); }
+.banner-name { font: 13px/1.4 var(--font-display); color: var(--accent); letter-spacing: 0.08em; }
+[data-era='1085'] .banner-name { font-family: var(--font-display), 'Noto Serif TC', serif; }
+
+/* ---------- Screens ---------- */
+.screen {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg-deep) 78%, transparent);
+}
+.screen.hidden { display: none; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 400; line-height: 1.4; color: var(--bright); text-shadow: var(--glow); }
+h1 { font-size: clamp(22px, 6vw, 32px); }
+h2 { font-size: clamp(20px, 5vw, 26px); }
+.panel {
+  margin: 0;
+  padding: 8px 14px 10px;
+  background: var(--bg-deep);
+  border: 9px solid transparent;
+  border-image: var(--frame-line) 3 / 9px;
+  max-width: 380px;
+}
+.how { list-style: none; text-align: left; }
+.how li { padding-left: 20px; position: relative; }
+.how li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  mask: var(--mark) center / contain no-repeat;
+}
+.how li + li { margin-top: 6px; }
+.how b { color: var(--bright); font-weight: 400; }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 3px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  text-align: center;
+  color: var(--line);
+  border: 3px solid transparent;
+  border-image: var(--frame-rule) 3 / 3px;
+}
+.big-btn {
+  padding: 14px 24px 18px;
+  border: 0;
+  background: var(--line);
+  color: var(--ink);
+  font: 14px/1.4 var(--font-display);
+  clip-path: var(--notch);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+}
+.big-btn:hover { filter: brightness(1.12); }
+.big-btn:active { transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28); }
+.big-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px var(--text-hi); }
+.note { margin: 0; color: var(--dim); }
+
+.stats { display: grid; grid-template-columns: auto auto; gap: 4px 28px; }
+.stats dt { text-align: left; color: var(--dim); }
+.stats dd { margin: 0; text-align: right; font: 13px/1.6 var(--font-display); color: var(--text-hi); }
+
+[hidden] { display: none !important; }
+.btn {
+  padding: 0 8px;
+  text-decoration: none;
+  border: 6px solid transparent;
+  border-image: var(--frame-line) 3 / 6px;
+  background: none;
+  color: var(--line);
+  font: 18px/1.1 var(--font-body);
+  cursor: pointer;
+}
+.btn:hover { background: var(--line); color: var(--ink); }
+.btn:focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
+.corner { position: absolute; z-index: 5; bottom: max(14px, env(safe-area-inset-bottom)); }
+.corner-right { right: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner.show { animation-timing-function: steps(1); }
+  .banner-bot, }
