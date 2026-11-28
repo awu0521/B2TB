@@ -3,7 +3,10 @@
 // front ridge, both see-through, rising and falling with the ground. Watchtowers under tiled
 // pavilion roofs stand at intervals, and from them and from poles along the parapet fly
 // cinnabar banners bearing a gold 宋, rippling in the wind. Wisps of cloud and mist drift by.
-import { fade, random, sprite } from './pixels.js';
+import { fade as faint, random, sprite } from './pixels.js';
+
+const BOOST = 1.45; // how much stronger than faint the wall is drawn: it is the era's showpiece
+const fade = (colour, alpha) => faint(colour, Math.min(1, alpha * BOOST));
 
 // 宋, the dynasty's name: the roof 宀 over the tree 木.
 const SONG = sprite([
@@ -78,6 +81,7 @@ export default () => {
   let clouds = [];
   let mist = [];
   let sun = null;
+  let horizon = 0; // the foot of the far peaks, where the sunset glows
 
   // A stretch of wall along `ground`: its towers stand at `towers` (their left columns).
   function lay(ground, towers, size) {
@@ -102,11 +106,15 @@ export default () => {
       w = nw;
       h = nh;
       const next = random(1085);
-      // The scenery keeps to the bottom of the screen: a little more of it on a tall one.
-      const room = Math.min(h * 0.42, 170);
-      near = ridge(next, w, h - 10, 14, 220);
-      mid = ridge(next, w, h - 40, 14, 140);
-      far = ridge(next, w, h - 42, room - 42, 160, 1.6);
+      // The wall stands well up the screen, clear of the message box (about 90 screen pixels,
+      // 66 on a phone) so that it is not hidden behind it; the hillside runs on down under the
+      // box to the bottom edge. Above it, a little more scenery on a tall screen.
+      const ground = h - Math.max(w < 254 ? 22 : 30, Math.round(h * 0.2));
+      const room = Math.min(h * 0.36, 150);
+      near = ridge(next, w, ground - 10, 14, 220);
+      mid = ridge(next, w, ground - 40, 14, 140);
+      far = ridge(next, w, ground - 42, room - 42, 160, 1.6);
+      horizon = ground - 42;
 
       const place = (gap, spread, first) => {
         const xs = [];
@@ -150,7 +158,7 @@ export default () => {
         };
       });
       mist = [0, 1].map((i) => ({
-        y: h - 46 - Math.round((room - 46) * (0.15 + 0.25 * i)),
+        y: horizon - 4 - Math.round((room - 46) * (0.15 + 0.25 * i)),
         speed: 1.5 + i,
         dash: Array.from({ length: 6 }, () => [Math.round(next() * 40), 20 + Math.round(next() * 50)]),
       }));
@@ -160,11 +168,17 @@ export default () => {
       const r = Math.max(7, Math.min(20, Math.round(h * 0.06)));
       let sx = Math.round(w * 0.55);
       for (let x = Math.round(w * 0.55); x < Math.min(w * 0.88, w - r - 4); x++) if (far[x] > far[sx]) sx = x;
-      sun = { x: sx, y: Math.min(far[sx] - Math.round(r * 0.4), Math.round(h - room * 0.7)), r };
+      sun = { x: sx, y: Math.min(far[sx] - Math.round(r * 0.4), Math.round(ground - room * 0.7)), r };
     },
 
     draw(ctx, t, pal) {
       const step = Math.floor(t * 10) / 10; // the clock, held still between frames
+
+      // The last of the sunset, a few thin bands of glow fading up behind the peaks.
+      for (const [dy, k] of [[2, 0.1], [6, 0.08], [11, 0.06], [17, 0.045], [24, 0.03]]) {
+        ctx.fillStyle = fade(pal.accent, k);
+        ctx.fillRect(0, horizon - dy, w, 1);
+      }
 
       // The sun, hidden below the far peaks.
       ctx.fillStyle = fade(pal.accent, 0.13);
@@ -247,8 +261,8 @@ export default () => {
         if (s) ctx.fillRect(wx, s[0], 2, s[1]);
         continue;
       }
-      // Near towers: two arched windows, and a pavilion with a tiled roof on top.
-      ctx.fillStyle = fade(pal.bgDeep, 0.55);
+      // Near towers: two arched windows, lit by lanterns, and a pavilion with a tiled roof on top.
+      ctx.fillStyle = fade(pal.lineDeep, 0.3);
       for (const wx of [tower.x + 3, tower.x + 9]) {
         ctx.fillRect(wx, tower.top + 4, 2, 4);
         ctx.fillRect(wx, tower.top + 3, 2, 1);
