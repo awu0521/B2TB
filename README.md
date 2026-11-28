@@ -5,6 +5,17 @@ that talks like it is from another era (an 1885 Old West cowboy robot by default
 1999 or 2248), and behind the scenes it is a real coding agent powered by your existing
 **Claude** or **ChatGPT** subscription.
 
+## The welcome screen
+
+The app opens on a plain, modern chat page ("Where should we begin?"). Sending a prompt there,
+or clicking any of its buttons, plays a glitchy speed-up to 88 mph and a trip through the
+swirl into a new, empty chat in the oldest era on the time dial. The page is only a decoy:
+what is typed there is thrown away, never sent to a model or saved as a chat. "Oldest" is
+the era with the smallest year in `server/personas.js`, so an earlier era added there
+becomes the starting point with no other change. If no model is signed in yet, the sign-in
+screen comes first. Its markup is in `public/index.html`, its styles in `public/welcome.css`
+and its behaviour in `public/js/welcome.js`.
+
 ## The four eras
 
 The time dial in the chat screen picks the year the bot lives in: 1085 (文機先生, Song

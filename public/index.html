@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Press+Start+2P&family=VT323&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="welcome.css">
 </head>
 <body data-screen="boot">
 
@@ -33,6 +34,110 @@
       <path fill="currentColor" d="M0 1h7v1H0zM0 3h7v1H0zM0 5h7v1H0z"/>
     </symbol>
   </svg>
+
+  <!-- ============ Welcome screen: the modern chat-app look, before the trip back in time ============ -->
+  <!-- Sending a prompt here opens the chat in the oldest era there is (welcome.js). -->
+  <main id="welcome" class="gpt" hidden>
+    <aside class="gpt-side" aria-label="Menu">
+      <header class="gpt-side-head">
+        <span class="gpt-wordmark">ChatGPT</span>
+        <button type="button" class="gpt-icon-btn" aria-label="Close sidebar" data-gpt-toggle>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M7.5 3.5v13"/></svg>
+        </button>
+      </header>
+      <nav class="gpt-nav">
+        <button type="button" class="gpt-nav-item" id="gpt-new-chat">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5H6a2.5 2.5 0 0 0-2.5 2.5v8A2.5 2.5 0 0 0 6 16.5h8a2.5 2.5 0 0 0 2.5-2.5v-3"/><path d="M14.8 2.9a1.6 1.6 0 0 1 2.3 2.3L10.5 11.8 7.5 12.5l.7-3z"/></svg>
+          New chat
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="2.5" width="11.5" height="11.5" rx="2.5"/><path d="M14 17.5H5A2.5 2.5 0 0 1 2.5 15V6"/><path d="M6 11l3-3 3 3 2-2 3.5 3.5"/></svg>
+          Images
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M7 12.5c1.5-1 1.5-4 3-5s3 0 3 1.5-1.5 2.5-3 2.5" stroke-linecap="round"/></svg>
+          Plugins
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 2l7 4v8l-7 4-7-4V6z"/><path d="M10 7.5v5M7.5 10h5" stroke-linecap="round"/></svg>
+          See plans and pricing
+          <svg class="gpt-ext" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5h5.5V9M16.5 3.5L9 11"/><path d="M14 12v2.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8"/></svg>
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3.2"/><path d="M4.7 4.7l3 3M12.3 12.3l3 3M15.3 4.7l-3 3M7.7 12.3l-3 3"/></svg>
+          Help
+          <svg class="gpt-ext" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5h5.5V9M16.5 3.5L9 11"/><path d="M14 12v2.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8"/></svg>
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l9-6 1.5 2.5-9 6z"/><path d="M13.5 6l3-1.5 1 1.7-3 1.8M7 11.5l-2 6M8.5 10.5l2.5 7M6 8.5L2.5 11"/></svg>
+          Deep research
+        </button>
+        <button type="button" class="gpt-nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M8.6 2.5h2.8l.5 2.1 1.6.9 2-.7 1.4 2.4-1.6 1.5v1.8l1.6 1.5-1.4 2.4-2-.7-1.6.9-.5 2.1H8.6l-.5-2.1-1.6-.9-2 .7-1.4-2.4 1.6-1.5V9.1L3.1 7.6l1.4-2.4 2 .7 1.6-.9z"/></svg>
+          Settings
+        </button>
+      </nav>
+      <footer class="gpt-side-foot">
+        <p class="gpt-promo-title">Get responses tailored to you</p>
+        <p class="gpt-promo-text">Log in to get answers based on saved chats, plus create images and upload files.</p>
+        <button type="button" class="gpt-btn gpt-btn-side" data-gpt-login>Log in</button>
+      </footer>
+    </aside>
+
+    <section class="gpt-main" aria-label="Start a chat">
+      <header class="gpt-top">
+        <button type="button" class="gpt-icon-btn gpt-open-side" aria-label="Open sidebar" data-gpt-toggle>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M7.5 3.5v13"/></svg>
+        </button>
+        <div class="gpt-top-actions">
+          <button type="button" class="gpt-btn gpt-btn-light" data-gpt-login>Log in</button>
+          <button type="button" class="gpt-btn gpt-btn-dark" data-gpt-login>Sign up for free</button>
+        </div>
+      </header>
+
+      <div class="gpt-center">
+        <h1 class="gpt-heading">Where should we begin?</h1>
+        <form id="gpt-form" class="gpt-composer">
+          <button type="button" class="gpt-round gpt-plus" aria-label="Add files">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 3.5v13M3.5 10h13"/></svg>
+          </button>
+          <textarea id="gpt-input" class="gpt-input" rows="1" placeholder="Ask ChatGPT" aria-label="Message" autocomplete="off" enterkeyhint="send" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+          <button type="button" class="gpt-round gpt-mic" aria-label="Dictate">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="7.25" y="2.5" width="5.5" height="10" rx="2.75"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5"/></svg>
+          </button>
+          <button type="button" class="gpt-round gpt-voice" aria-label="Start voice mode">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5v3M7.3 6v8M10.6 4v12M13.9 7v6M17 9v2"/></svg>
+          </button>
+          <button type="submit" class="gpt-round gpt-send" aria-label="Send prompt" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>
+          </button>
+        </form>
+        <button type="button" class="gpt-chip" id="gpt-suggest">What can you do?</button>
+      </div>
+
+      <footer class="gpt-legal">
+        ChatGPT is AI. By using it, you agree to our <u>Terms</u> &amp; <u>Privacy Policy</u>. Don&rsquo;t share sensitive info. Chats may be reviewed and used to improve our AI models. <u>Learn more</u>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ============ The trip from the welcome screen into the past (playTrip in welcome.js) ============ -->
+  <!-- Outside #welcome so that the swirl can fade away over the chat screen behind it. -->
+  <div id="trip" class="trip" aria-hidden="true" hidden>
+    <div class="trip-noise"></div>
+    <div class="trip-gauge">
+      <!-- Drawn pixel by pixel at 96×96 by paintDial() in welcome.js, and scaled up without smoothing. -->
+      <canvas id="trip-dial" class="trip-dial" width="96" height="96"></canvas>
+      <!-- A dim "88" sits behind the live digits, like the unlit segments of an LCD. -->
+      <p class="trip-readout"><span class="lcd"><span class="lcd-ghost">88</span><span id="trip-mph">00</span></span><small>MPH</small></p>
+    </div>
+    <div class="trip-swirl"><img id="trip-swirl" src="assets/sparkle-loop.gif" width="357" height="358" alt=""></div>
+    <div id="trip-car" class="trip-car">
+      <!-- The picture is filled in by loadCar() in welcome.js. -->
+      <img id="trip-car-img" width="720" height="336" alt="">
+    </div>
+    <div id="trip-flash" class="trip-flash"></div>
+  </div>
 
   <!-- ============ Login / title screen ============ -->
   <main id="login" class="login" hidden>

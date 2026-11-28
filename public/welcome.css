@@ -1,0 +1,372 @@
+/* Welcome screen: a plain, modern chat-app look (no pixels, no era palette), so that the
+   jump into the past after the first prompt is the surprise. Everything is scoped to .gpt
+   and undoes the retro base styles in styles.css (caps, pixel font, scanlines). */
+
+.gpt {
+  --gpt-bg: #000;
+  --gpt-side: #000;
+  --gpt-line: #2f2f2f;
+  --gpt-text: #ececec;
+  --gpt-muted: #b4b4b4;
+  --gpt-hover: #212121;
+  --gpt-field: #262626;
+  --gpt-field-line: #3a3a3a;
+  --gpt-voice: #3a63f0;
+  --gpt-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--gpt-bg);
+  color: var(--gpt-text);
+  font: 16px/1.5 var(--gpt-font);
+  text-transform: none;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: normal;
+}
+.gpt.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+.gpt.is-collapsed .gpt-side { display: none; }
+.gpt:not(.is-collapsed) .gpt-open-side { visibility: hidden; }
+
+/* The page behind is plain black too, without the CRT scanlines. */
+body[data-screen='welcome'] { background: #000; }
+html:has(body[data-screen='welcome']) { background: #000; }
+body[data-screen='welcome']::after { display: none; }
+
+.gpt button { font: inherit; text-transform: none; letter-spacing: normal; color: inherit; }
+.gpt svg { width: 20px; height: 20px; flex: none; }
+.gpt :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- Sidebar ---------- */
+.gpt-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--gpt-side);
+  border-right: 1px solid var(--gpt-line);
+}
+.gpt-side-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 18px 16px; }
+.gpt-wordmark { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+
+.gpt-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--gpt-muted);
+}
+.gpt-icon-btn:hover { background: var(--gpt-hover); color: var(--gpt-text); }
+
+.gpt-nav { display: flex; flex-direction: column; gap: 1px; padding: 0 8px; overflow-y: auto; }
+.gpt-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 14px;
+  text-align: left;
+}
+.gpt-nav-item:hover { background: var(--gpt-hover); }
+.gpt-nav-item svg { width: 18px; height: 18px; }
+.gpt-nav-item .gpt-ext { margin-left: auto; width: 15px; height: 15px; color: var(--gpt-muted); }
+
+.gpt-side-foot { margin-top: auto; padding: 20px 16px 16px; border-top: 1px solid var(--gpt-line); }
+.gpt-promo-title { max-width: 11em; margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.gpt-promo-text { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--gpt-text); }
+
+/* ---------- Buttons ---------- */
+.gpt-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.gpt-btn-light { border: 1px solid #fff; background: #fff; color: #0d0d0d !important; }
+.gpt-btn-light:hover { background: #e3e3e3; }
+.gpt-btn-dark { border: 1px solid #4a4a4a; background: #1a1a1a; }
+.gpt-btn-dark:hover { background: var(--gpt-hover); }
+.gpt-btn-side { width: 100%; height: 42px; border: 1px solid var(--gpt-line); background: #1a1a1a; }
+.gpt-btn-side:hover { background: var(--gpt-hover); }
+
+/* ---------- Main column ---------- */
+.gpt-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.gpt-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
+.gpt-top-actions { display: flex; gap: 8px; }
+
+.gpt-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 16px 8vh;
+}
+.gpt-heading { margin: 0 0 8px; font-size: 28px; font-weight: 400; line-height: 1.2; text-align: center; }
+
+.gpt-composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 720px);
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--gpt-field-line);
+  border-radius: 28px;
+  background: var(--gpt-field);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  cursor: text;
+}
+.gpt-input {
+  flex: 1;
+  min-width: 0;
+  max-height: 200px;
+  padding: 6px 4px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--gpt-text);
+  font: 16px/1.5 var(--gpt-font);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.gpt-input:focus-visible { outline: 0; } /* the pill is the field; it needs no ring of its own */
+.gpt-input::placeholder { color: #9b9b9b; }
+
+.gpt-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gpt-text);
+}
+.gpt-plus:hover, .gpt-mic:hover { background: #3a3a3a; }
+.gpt-voice { background: var(--gpt-voice); color: #fff; }
+.gpt-voice:hover { background: #4b72ff; }
+.gpt-send { background: #fff; color: #000; }
+.gpt-send:hover { background: #d7d7d7; }
+.gpt-send:disabled { opacity: 0.5; cursor: default; }
+
+.gpt-chip {
+  padding: 8px 18px;
+  border: 1px solid #4a4a4a;
+  border-radius: 999px;
+  background: #141414;
+  font-size: 15px;
+  font-weight: 500;
+}
+.gpt-chip:hover { background: var(--gpt-hover); }
+
+.gpt-legal { padding: 8px 16px 10px; font-size: 12px; text-align: center; color: var(--gpt-text); }
+.gpt-legal u { text-underline-offset: 2px; }
+
+/* ---------- Small screens: the sidebar starts closed and slides over the page ---------- */
+@media (max-width: 760px) {
+  .gpt, .gpt.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .gpt .gpt-side { display: none; }
+  .gpt .gpt-open-side { visibility: visible; }
+  .gpt.is-open .gpt-side {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    width: min(260px, 86vw);
+  }
+  .gpt-btn { height: 36px; padding: 0 12px; font-size: 14px; }
+  .gpt-heading { font-size: 24px; }
+}
+
+/* ---------- The trip: glitch, speedometer, time car, swirl ---------- */
+/* welcome.js adds .is-glitching to #welcome and raises --shake (0 to 1) as the speed climbs. */
+.gpt { --shake: 0; }
+/* An even, symmetrical sway from side to side (no random-looking jumps), growing with --shake. */
+.gpt.is-glitching { animation: gpt-shake 0.12s ease-in-out infinite alternate; }
+.gpt.is-speeding .gpt-composer,
+.gpt.is-speeding .gpt-chip { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.gpt.is-glitching button { pointer-events: none; }
+
+@keyframes gpt-shake {
+  from { transform: translate(calc(var(--shake) * -5px), calc(var(--shake) * -2px)); }
+  to   { transform: translate(calc(var(--shake) * 5px), calc(var(--shake) * 2px)); }
+}
+
+/* Once the glitch starts, the heading leaves the column beside the sidebar and centres on the
+   whole screen (like the speedometer, car and flash), and types out its line in the pixel font.
+   It is kept calm and clean: a solid colour, an even outline and a soft glow, no flicker. */
+.gpt-heading.is-retro {
+  position: fixed;
+  z-index: 21; /* above the trip's scanlines */
+  left: 50%;
+  top: 30%;
+  width: min(820px, 92vw);
+  translate: -50% -50%;
+  margin: 0;
+  font: 22px/1.8 'Press Start 2P', monospace;
+  letter-spacing: 0.04em;
+  color: #fce5c0;
+  text-shadow:
+    -2px 0 0 #000, 2px 0 0 #000, 0 -2px 0 #000, 0 2px 0 #000,
+    0 0 12px rgba(252, 195, 126, 0.45);
+}
+.trip-caret {
+  display: inline-block;
+  width: 0.7em;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.1em;
+  background: #fcc37e;
+}
+
+.trip { --glitch: 0.4; position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+
+/* Scanlines over the screen during the trip. */
+.trip-noise {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.5) 2px 3px);
+  opacity: calc(0.6 + var(--glitch) * 0.4);
+}
+
+
+/* The speedometer: a round dashboard dial with a lit arc that fills as the speed climbs and
+   an LCD readout underneath. placeGauge() in welcome.js centres it under the heading, where
+   the message box was. */
+.trip-gauge {
+  position: absolute;
+  width: min(270px, 74vw);
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.trip-dial { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+.trip-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 0;
+  font: 30px/1 'Press Start 2P', monospace;
+}
+.lcd {
+  position: relative;
+  padding: 8px 10px 6px;
+  background: #1a0606;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9);
+}
+.lcd-ghost { position: absolute; left: 10px; top: 8px; color: #ff3b3b; opacity: 0.12; }
+#trip-mph { position: relative; color: #ff4d4d; text-shadow: 0 0 8px rgba(255, 77, 77, 0.85); }
+.trip-readout small { font-size: 11px; color: #f2cba0; }
+
+/* At 88 the dial flashes red, the digits go white-hot and the whole gauge rattles. */
+.trip-gauge.is-88 { animation: trip-pulse 0.5s ease-in-out infinite alternate, trip-rattle 0.08s ease-in-out infinite alternate; }
+/* `translate`, not `transform`, which welcome.js animates to bring the gauge in and out. */
+@keyframes trip-rattle { /* an even side-to-side buzz */
+  from { translate: -3px 0; }
+  to   { translate: 3px 0; }
+}
+.trip-gauge.is-88 #trip-mph { color: #fff07a; text-shadow: 0 0 12px #ff8a3d, 0 0 2px #fff; }
+@keyframes trip-pulse { to { filter: drop-shadow(0 0 18px rgba(255, 77, 77, 0.95)); } } /* a smooth glow, in and out */
+
+/* The swirl and the car are centred on the middle of the screen; welcome.js animates them. */
+.trip-swirl, .trip-car { position: absolute; left: 50%; top: 50%; }
+.trip-swirl { will-change: transform; width: 357px; margin: -179px 0 0 -179px; transform: scale(0); }
+.trip-swirl img {
+  animation: trip-spin 2.4s linear infinite; /* one steady spin the whole time */
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  /* The GIF has a dark square background of its own: keep only the round, bright swirl. */
+  mix-blend-mode: lighten;
+  mask-image: radial-gradient(circle closest-side, #000 60%, transparent 100%);
+}
+/* The time car (assets/time-car.svg, 120×56, facing right, with its own spinning wheels and
+   tyre smoke). welcome.js leaves a trail of smoke puffs behind it. */
+.trip-car { width: min(340px, 70vw); aspect-ratio: 120 / 56; margin: -70px 0 0 calc(min(340px, 70vw) / -2); opacity: 0; }
+.trip-car img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+/* Smoke puffs, made by puff() in welcome.js: pale tyre smoke behind the car, dark smoke off
+   the overheating speedometer. Each is a soft round blob with a few smaller lumps around it. */
+.trip-puff {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #ffffff, #e4dfe2 40%, #b3acb1 68%, rgba(179, 172, 177, 0) 72%);
+  box-shadow: -0.45em 0.15em 0 -0.1em rgba(214, 208, 210, 0.85), 0.4em 0.25em 0 -0.15em rgba(190, 182, 187, 0.8);
+  font-size: 20px;
+  pointer-events: none;
+}
+.trip-puff.is-pixel {
+  /* Engine smoke off the speedometer: a little pixel-art cloud in the greys of the car's tyre
+     smoke, drawn as one 1em square per pixel (font-size, set by puff(), is the pixel size). */
+  width: 1em;
+  height: 1em;
+  border-radius: 0;
+  background: none;
+  box-shadow:
+    -1.5em -3em 0 #6c676c,
+    -0.5em -3em 0 #6c676c,
+    0.5em -3em 0 #6c676c,
+    -2.5em -2em 0 #6c676c,
+    -1.5em -2em 0 #d6d0d2,
+    -0.5em -2em 0 #d6d0d2,
+    0.5em -2em 0 #d6d0d2,
+    1.5em -2em 0 #6c676c,
+    2.5em -2em 0 #6c676c,
+    -3.5em -1em 0 #6c676c,
+    -2.5em -1em 0 #d6d0d2,
+    -1.5em -1em 0 #d6d0d2,
+    -0.5em -1em 0 #d6d0d2,
+    0.5em -1em 0 #d6d0d2,
+    1.5em -1em 0 #a69fa4,
+    2.5em -1em 0 #a69fa4,
+    3.5em -1em 0 #6c676c,
+    -3.5em 0em 0 #6c676c,
+    -2.5em 0em 0 #d6d0d2,
+    -1.5em 0em 0 #d6d0d2,
+    -0.5em 0em 0 #a69fa4,
+    0.5em 0em 0 #a69fa4,
+    1.5em 0em 0 #a69fa4,
+    2.5em 0em 0 #848085,
+    3.5em 0em 0 #6c676c,
+    -3.5em 1em 0 #6c676c,
+    -2.5em 1em 0 #a69fa4,
+    -1.5em 1em 0 #a69fa4,
+    -0.5em 1em 0 #a69fa4,
+    0.5em 1em 0 #848085,
+    1.5em 1em 0 #848085,
+    2.5em 1em 0 #848085,
+    3.5em 1em 0 #6c676c,
+    -2.5em 2em 0 #6c676c,
+    -1.5em 2em 0 #848085,
+    -0.5em 2em 0 #848085,
+    0.5em 2em 0 #848085,
+    1.5em 2em 0 #848085,
+    2.5em 2em 0 #6c676c,
+    -1.5em 3em 0 #6c676c,
+    -0.5em 3em 0 #6c676c,
+    0.5em 3em 0 #6c676c,
+    1.5em 3em 0 #6c676c;
+}
+
+.trip-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+
+@media (max-width: 760px) {
+  .gpt-heading.is-retro { font-size: 15px; top: 24%; }
+  .trip-readout { font-size: 24px; }
+  .trip-swirl { width: 260px; margin: -130px 0 0 -130px; }
+}
+
+@keyframes trip-spin { to { rotate: -360deg; } }

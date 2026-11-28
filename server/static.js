@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PUBLIC_DIR } from './config.js';
 
-// Only the file types public/ actually contains.
+// The file types public/ contains, plus the audio formats a trip sound may come in.
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -11,6 +11,11 @@ const MIME = {
   '.gif': 'image/gif',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
 };
 
 // Everything comes from this server except the two Google Fonts; `data:` images are the
