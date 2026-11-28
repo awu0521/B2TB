@@ -62,6 +62,8 @@ export function createRequestHandler(store) {
       if (!(error instanceof HttpError)) console.error('request failed:', error);
       if (res.headersSent) return res.end();
       const { status = 500, code = 'internal_error' } = error instanceof HttpError ? error : {};
+      // The client may still be sending the rejected body, so do not reuse this connection.
+      if (code === 'body_too_large') res.setHeader('Connection', 'close');
       sendError(res, status, code, error instanceof HttpError ? error.message : 'Internal server error.');
     }
   };
