@@ -17,6 +17,7 @@ const SCALE = 3; // screen pixels per art pixel, the step of every pixel frame i
 const SCENES = {
   1085: () => import('./backdrops/song.js'),
   1885: () => import('./backdrops/saloon.js'),
+  1999: () => import('./backdrops/matrix.js'),
 };
 
 // The palette entries a scene may use, by their names in styles.css.
