@@ -46,4 +46,8 @@ export const providerById = (id) => state.providers.find((p) => p.id === id);
 // The chat screen is only shown once the eras are loaded (see app.js).
 export const eraById = (id) => state.eras.find((e) => e.id === id) ?? state.eras[0];
 // One of the UI lines that are worded per era: the dial's era, or the one a message was written in.
+// The furthest back the time dial goes. Era ids are years, so this picks up any era added
+// to server/personas.js without a change here.
+export const oldestEra = () => state.eras.reduce(
+  (oldest, era) => (!oldest || Number(era.id) < Number(oldest.id) ? era : oldest), null);
 export const say = (key, era = state.era) => eraById(era).lines[key];

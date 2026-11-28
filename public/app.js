@@ -1,21 +1,39 @@
-// Entry point: loads the basics, then shows the login or chat screen.
+// Entry point: loads the basics, then shows the welcome screen. Leaving it (by sending a prompt
+// or clicking anything) opens a new, empty chat in the oldest era, signing in first if need be.
+// Nothing from the welcome screen is sent or saved.
 
 import * as api from './js/api.js';
-import { state, remember, providerById } from './js/store.js';
+import { state, remember, providerById, oldestEra } from './js/store.js';
 import { $, mascot, setTheme } from './js/dom.js';
 import { initLogin, showLogin, hideLogin } from './js/login.js';
 import { initChat, showChat } from './js/chat.js';
+import { initWelcome, showWelcome } from './js/welcome.js';
+
+let arriving = false;     // left the welcome screen; enterChat opens the new chat once it can
+let ready;                // settles once boot() has asked the server for providers and eras
 
 function show(screen) {
   document.body.dataset.screen = screen;
+  $('#welcome').hidden = screen !== 'welcome';
   $('#login').hidden = screen !== 'login';
   $('#chat').hidden = screen !== 'chat';
-  if (screen === 'login') {
-    showLogin();
-  } else {
-    hideLogin();
-    showChat();
-  }
+  if (screen !== 'login') hideLogin();
+  if (screen === 'welcome') showWelcome();
+  else if (screen === 'login') showLogin();
+  else showChat();
+}
+
+// The end of the trip from the welcome screen. It goes to whichever model is signed in (the
+// remembered one first); with none signed in, the login screen comes first and enterChat
+// finishes the trip after.
+async function travelFromWelcome() {
+  arriving = true;
+  await ready;
+  const provider = providerById(state.provider)?.loggedIn
+    ? state.provider
+    : state.providers.find((p) => p.loggedIn)?.id;
+  if (provider) enterChat(provider);
+  else show('login');
 }
 
 async function loadEras() {
@@ -36,6 +54,14 @@ async function enterChat(providerId) {
   if (!state.eras.length) await loadEras();
   if (!state.eras.length) return show('login');
   remember('provider', providerId);
+  if (arriving) {
+    arriving = false;
+    // Back to the very start of time: a new, empty chat in the earliest era there is.
+    remember('era', oldestEra().id);
+    setTheme(state.era);
+    remember('sessionId', null);
+    state.messages = [];
+  }
   show('chat');
 }
 
@@ -43,11 +69,11 @@ async function boot() {
   if (state.era) setTheme(state.era); // the remembered era's look, before the server has answered
   initLogin({ onEnter: enterChat });
   initChat({ onLeave: () => show('login') });
-  const [providers] = await Promise.all([api.getProviders().catch(() => []), loadEras()]);
-  state.providers = providers;
-  // Go straight back to the chat only if the remembered provider is still signed in.
-  if (providerById(state.provider)?.loggedIn) enterChat(state.provider);
-  else show('login');
+  initWelcome({ onTravel: travelFromWelcome });
+  // The welcome screen needs nothing from the server, so it shows at once.
+  show('welcome');
+  ready = Promise.all([api.getProviders().catch(() => []), loadEras()])
+    .then(([providers]) => { state.providers = providers; });
 }
 
 boot();
