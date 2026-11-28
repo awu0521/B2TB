@@ -81,6 +81,13 @@ which own your subscription login:
 The harness does not read credential files or the keychain and does not call provider HTTP APIs
 directly.
 
+## Attach files to a chat
+
+Use the paperclip next to the message box to pick up to 10 files per message, with a
+combined limit of 20 MB. You can send files on their own or add a message telling the
+bot what to do with them. The files are copied into the workspace for the bot to read.
+Their names stay visible in the conversation after a reload.
+
 ## Security model
 
 This server can make an agent write files, so it is locked to this machine and to its own web
@@ -127,6 +134,7 @@ Also:
   renders, so a reloaded chat looks as it did live. Deleting a chat in the app removes this
   file; the CLI's own copy of the conversation (in its home directory) is left alone.
 - `workspace/`: the folder the agents read and write.
+  Attachments live in `chat-attachments-*/` directories here and are removed when you delete their chat.
 
 ## Layout
 

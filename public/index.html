@@ -26,6 +26,9 @@
     <symbol id="i-stop" viewBox="0 0 13 12">
       <path fill="currentColor" d="M3 2h7v8H3z"/>
     </symbol>
+    <symbol id="i-attach" viewBox="0 0 24 24">
+      <path d="M12 7v10a2 2 0 0 0 4 0V6a4 4 0 0 0-8 0v11a6 6 0 0 0 12 0V7" fill="none" stroke="currentColor" stroke-width="2"/>
+    </symbol>
     <symbol id="i-menu" viewBox="0 0 7 7">
       <path fill="currentColor" d="M0 1h7v1H0zM0 3h7v1H0zM0 5h7v1H0z"/>
     </symbol>
@@ -107,6 +110,12 @@
       </div>
 
       <form id="composer" class="composer">
+        <ul id="pending-files" class="attachment-list pending-files" aria-label="Files to send" hidden></ul>
+        <p id="attachment-error" class="attachment-error" role="alert" hidden></p>
+        <input type="file" id="attachment-input" multiple hidden>
+        <button type="button" id="btn-attach" class="send attach" aria-label="Attach files" title="Attach files">
+          <svg class="icon" aria-hidden="true"><use href="#i-attach"/></svg>
+        </button>
         <label class="prompt-box">
           <span class="prompt-mark" aria-hidden="true">&gt;</span>
           <textarea id="input" rows="1" aria-label="Message" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>

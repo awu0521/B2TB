@@ -1,5 +1,6 @@
 // POST /api/chat: validates the request, runs one agent turn through the
 // provider adapter, streams it to the client as SSE and records the transcript.
+import { attachmentNote, parseAttachments, removeAttachments, saveAttachments } from './attachments.js';
 import { HttpError } from './http.js';
 import { eraSwitchNote, getPersona, isEra } from './personas.js';
 import { getProvider } from './providers/index.js';
@@ -19,10 +20,14 @@ export function parseChatRequest(body, store) {
   const provider = getProvider(body.provider);
   if (!provider) throw new HttpError(400, 'invalid_provider', 'provider must be an id from GET /api/providers.');
   if (!isEra(body.era)) throw new HttpError(400, 'invalid_era', 'era must be an id from GET /api/eras.');
-  if (typeof body.message !== 'string' || !body.message.trim()) {
-    throw new HttpError(400, 'invalid_message', 'message must be a non-empty string.');
+  const message = body.message ?? '';
+  if (typeof message !== 'string' || message.length > MAX_MESSAGE_CHARS) {
+    throw new HttpError(400, 'invalid_message', 'Message must be a string of at most 50,000 characters.');
   }
-  if (body.message.length > MAX_MESSAGE_CHARS) throw new HttpError(400, 'invalid_message', 'message is too long.');
+  const attachments = parseAttachments(body.attachments);
+  if (!message.trim() && !attachments.length) {
+    throw new HttpError(400, 'invalid_message', 'Enter a message or attach a file.');
+  }
 
   let session = null;
   if (body.sessionId !== undefined && body.sessionId !== null) {
@@ -37,11 +42,11 @@ export function parseChatRequest(body, store) {
   if (activeRuns.size >= MAX_CONCURRENT_RUNS) {
     throw new HttpError(429, 'too_many_runs', 'Too many replies are in progress; wait for one to finish.');
   }
-  return { provider, era: body.era, message: body.message, session };
+  return { provider, era: body.era, message, attachments, session };
 }
 
 export async function handleChat(req, res, body, store) {
-  const { provider, era, message, session: existing } = parseChatRequest(body, store);
+  const { provider, era, message, attachments, session: existing } = parseChatRequest(body, store);
   const session = existing ?? store.create(provider.id, era);
   const startedAt = Date.now();
 
@@ -50,17 +55,29 @@ export async function handleChat(req, res, body, store) {
   // If the client goes away mid-stream, stop the agent (res 'close' also fires after a normal end).
   res.on('close', () => controller.abort());
 
-  const send = openSse(res);
-  send('session', { sessionId: session.id, provider: provider.id, era });
+  let send;
   try {
-    await runTurn({ provider, era, message, session, store, send, signal: controller.signal });
+    await runTurn({
+      provider, era, message, attachments, session, store, signal: controller.signal,
+      onSaved() {
+        send = openSse(res);
+        send('session', { sessionId: session.id, provider: provider.id, era });
+      },
+      send: (event, data) => send(event, data),
+    });
   } catch (error) {
+    if (!send) {
+      if (!existing) store.remove(session.id);
+      throw error;
+    }
     console.error('chat run failed:', error);
     send('error', { code: 'provider_error', message: 'The harness hit an internal error.' });
   } finally {
     activeRuns.delete(session.id);
-    send('done', { sessionId: session.id, durationMs: Date.now() - startedAt });
-    res.end();
+    if (send) {
+      send('done', { sessionId: session.id, durationMs: Date.now() - startedAt });
+      res.end();
+    }
   }
 }
 
@@ -83,14 +100,30 @@ function interruptionNote(last) {
  * Runs one turn and records it. Whatever part of the reply was streamed is saved, however the
  * turn ends; a reply the user stopped is saved even when empty, and marked `stopped`.
  */
-export async function runTurn({ provider, era, message, session, store, send, signal }) {
+export async function runTurn({ provider, era, message, attachments = [], session, store, send, signal, onSaved, workspace }) {
   // The era the model last answered in (an era switch with no reply since needs no note yet).
   const lastEra = session.messages.findLast((entry) => entry.role === 'bot')?.era;
-  const prompt = eraSwitchNote(lastEra, era) + interruptionNote(session.messages.at(-1)) + message;
+  const saved = saveAttachments(attachments, workspace);
+  const prompt = eraSwitchNote(lastEra, era) + interruptionNote(session.messages.at(-1)) + attachmentNote(saved) + message;
+  const previousEra = session.era;
+  const previousTitle = session.title;
+  const previousUpdatedAt = session.updatedAt;
   session.era = era;
-  session.title ||= truncate(message, 60);
-  session.messages.push({ role: 'user', text: message, at: new Date().toISOString() });
-  store.save(session);
+  session.title ||= truncate(message.trim() ? message : saved[0]?.name ?? '', 60);
+  session.messages.push({
+    role: 'user', text: message, ...(saved.length && { attachments: saved }), at: new Date().toISOString(),
+  });
+  try {
+    store.save(session);
+  } catch (error) {
+    session.messages.pop();
+    session.era = previousEra;
+    session.title = previousTitle;
+    session.updatedAt = previousUpdatedAt;
+    removeAttachments(saved, workspace);
+    throw error;
+  }
+  onSaved?.();
 
   // The reply as the browser builds it from the stream: text and tool parts in arrival order.
   const parts = [];
