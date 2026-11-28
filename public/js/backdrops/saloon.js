@@ -173,10 +173,9 @@ export default () => {
     w = nw;
     h = nh;
     const rand = random(1885);
-    // The town stands well up the screen, clear of the message box (about 90 screen pixels, 66
-    // on a phone) so that the shootout is not hidden behind it; the street runs on down under
-    // the box to the bottom edge.
-    const lift = Math.max(w < 254 ? 22 : 30, Math.round(h * 0.2));
+    // The town stands just clear of the message box (about 90 screen pixels, 66 on a phone) so
+    // that the shootout is not hidden behind it; the street runs on down under the box.
+    const lift = w < 254 ? 22 : 30;
     const gy = h - STREET - lift; // the boardwalk's lower edge: the buildings stand on it
     const foot = gy + STREET - 3; // where the cover stands in the street
     const horizon = gy - 10;
