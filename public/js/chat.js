@@ -117,6 +117,7 @@ function setProvider(id) {
   remember('provider', id);
   if (state.messages.length) newChat();
   renderControls();
+  $('#input').focus();
 }
 
 // Back to the login screen. Only this app forgets the provider; the CLI stays signed in.
@@ -173,6 +174,7 @@ function setEra(id) {
     state.messages.push({ role: 'note', text: sayWith('dialSet', { era: `${year} · ${name}` }) });
   }
   timeTravel(from);
+  $('#input').focus();
 }
 
 // The era in `state` has already changed; this shows it: the trip described at WARP.
