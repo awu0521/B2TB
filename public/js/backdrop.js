@@ -18,6 +18,7 @@ const SCENES = {
   1085: () => import('./backdrops/song.js'),
   1885: () => import('./backdrops/saloon.js'),
   1999: () => import('./backdrops/matrix.js'),
+  2248: () => import('./backdrops/orbital.js'),
 };
 
 // The palette entries a scene may use, by their names in styles.css.

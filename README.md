@@ -25,8 +25,8 @@ Orbital Age). Everything per-era is defined in `server/personas.js`.
 - **Backdrop.** Behind the conversation each era has an animated pixel-art scene, drawn on a
   canvas in the era's palette (`public/js/backdrop.js` runs it; each scene is a module in
   `public/js/backdrops/`): the Great Wall with banners bearing 宋 waving along it (1085),
-  a shootout between cowboy bots outside the saloon (1885) and glitchy characters raining
-  down the screen (1999).
+  a shootout between cowboy bots outside the saloon (1885), glitchy characters raining
+  down the screen (1999) and rocket ships crossing a starfield (2248).
   The scenes are faint so the text over them stays readable, and stand still if your
   system asks for reduced motion.
 - **Wording.** Status lines, tool results, error headings and the like are worded per era.
