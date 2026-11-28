@@ -60,6 +60,9 @@ export function initChat(options) {
   $('#transcript').addEventListener('scroll', onScroll);
   $('#transcript').addEventListener('wheel', onWheel, { passive: false });
   $('#btn-latest').addEventListener('click', () => follow(true));
+  // Web fonts that arrive after the transcript is drawn (the Chinese one comes in pieces, as
+  // new characters turn up) change its length; keep the view at the end if it was there.
+  document.fonts.addEventListener('loadingdone', () => follow());
   $('#btn-new').addEventListener('click', newChat);
   $('#btn-menu').addEventListener('click', toggleSidebar);
   $('#btn-scrim').addEventListener('click', toggleSidebar);
@@ -506,17 +509,8 @@ function addMessages(...messages) {
 
 function mount(message) {
   const node = renderMessage(message);
-  node.classList.toggle('across', !inChinese(message));
   nodes.set(message, node);
   return node;
-}
-
-// The 1085 era sets the transcript in vertical columns (styles.css), where a message that is
-// not in Chinese, such as an English chat from before the dial was turned, is set across the
-// page instead of lying on its side. A reply is in its era's language, the rest in their text's.
-function inChinese(message) {
-  if (message.role === 'bot') return say('lang', message.era).startsWith('zh');
-  return /\p{Script=Han}/u.test(message.text ?? message.message);
 }
 
 function updateMessage(message) {
@@ -549,7 +543,7 @@ function onScroll() {
 function onWheel(event) {
   const transcript = $('#transcript');
   if (!vertical(transcript) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-  if (event.target.closest('pre, .across')) return; // code and messages set across scroll on their own
+  if (event.target.closest('pre')) return; // code blocks scroll on their own
   event.preventDefault();
   transcript.scrollLeft -= event.deltaMode === 1 ? event.deltaY * 24 : event.deltaY;
 }

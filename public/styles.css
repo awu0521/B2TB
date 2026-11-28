@@ -774,8 +774,8 @@ img, svg { display: block; }
    is at the left end and the transcript scrolls sideways (follow() in chat.js knows). With the
    writing mode turned, the layout's logical directions turn with it: what is "below" in the
    other eras is "to the left" here. The rules above use physical sides, so this section
-   restates them for the turned layout. Code blocks stay horizontal, as code does in print,
-   and so does a message that is not in Chinese.
+   restates them for the turned layout. Latin text runs down the columns turned on its side,
+   as it does in a Chinese book. Code blocks stay horizontal, as code does in print.
    An empty chat keeps the usual layout, with only the greeting written vertically. */
 [data-era='1085'] .transcript,
 [data-era='1085'] .welcome-text {
@@ -801,65 +801,49 @@ img, svg { display: block; }
   letter-spacing: 0.15em;
 }
 
-/* A message not in Chinese (an English chat from before the dial was turned, say) is not
-   turned on its side: it is set across the page in a card of its own, as code is, and the
-   column rules below leave it alone (inChinese() in chat.js decides). */
-[data-era='1085'] .transcript > .across {
+[data-era='1085'] .msg { margin: 0 0 0 40px; }
+[data-era='1085'] .msg-note { margin: 0 0 0 28px; font-size: 18px; }
+[data-era='1085'] .msg-body .msg-note { margin: 0 0 0 6px; text-align: start; }
+[data-era='1085'] .msg-bot .msg-side .icon { margin: 0; }
+/* The rule beside a reply runs along its top edge, where its lines begin. */
+[data-era='1085'] .msg-body { padding: 16px 0 0; border-left: 0; border-top: 4px solid transparent; }
+[data-era='1085'] .msg-bot .msg-body { border-top-color: var(--accent); }
+[data-era='1085'] .msg-error .msg-body { border-top-color: var(--danger); border-top-style: dashed; }
+[data-era='1085'] .msg-name { letter-spacing: 0.3em; }
+/* The traveller's own message: a framed column of its own, beside the reply it answers. */
+[data-era='1085'] .msg-user { justify-content: flex-start; }
+[data-era='1085'] .msg-user .msg-body { max-width: none; max-height: 100%; padding: 12px 6px; border: 6px solid transparent; border-image: var(--frame-rule) 3 / 6px; }
+
+[data-era='1085'] .md { padding: 0; }
+[data-era='1085'] .md::before { content: none; }
+[data-era='1085'] .md > * { margin: 0 0 0 0.8em; }
+[data-era='1085'] .md > :last-child { margin: 0; }
+[data-era='1085'] .md + .tool,
+[data-era='1085'] .tool + .md { margin-top: 0; margin-right: 0.5em; }
+[data-era='1085'] .md ul,
+[data-era='1085'] .md ol { padding: 2em 0 0; }
+[data-era='1085'] .md ul > li::before { width: 14px; height: 1.4em; margin: 0; margin-inline: -1.6em 0.2em; }
+[data-era='1085'] .md code { padding: 4px 0; }
+[data-era='1085'] .md pre {
   writing-mode: horizontal-tb;
-  width: min(60ch, 75vw);
+  max-width: min(64ch, 70vw);
   max-height: 100%;
-  overflow-y: auto;
-  margin: 0 0 0 40px;
-  font: 24px/1.25 var(--font-body);
-  letter-spacing: 0.06em;
+  overflow: auto;
+  margin-left: 0.8em;
+  font-family: var(--font-body);
+  letter-spacing: 0;
   -webkit-font-smoothing: none;
 }
+[data-era='1085'] .md pre code { font-family: inherit; }
+[data-era='1085'] .md pre[data-lang]::before { margin: 0 0 4px; }
 
-@scope ([data-era='1085'] .transcript) to (.across) {
-  :scope .msg { margin: 0 0 0 40px; }
-  :scope .msg-note { margin: 0 0 0 28px; font-size: 18px; }
-  :scope .msg-body .msg-note { margin: 0 0 0 6px; text-align: start; }
-  :scope .msg-bot .msg-side .icon { margin: 0; }
-  /* The rule beside a reply runs along its top edge, where its lines begin. */
-  :scope .msg-body { padding: 16px 0 0; border-left: 0; border-top: 4px solid transparent; }
-  :scope .msg-bot .msg-body { border-top-color: var(--accent); }
-  :scope .msg-error .msg-body { border-top-color: var(--danger); border-top-style: dashed; }
-  :scope .msg-name { letter-spacing: 0.3em; }
-  /* The traveller's own message: a framed column of its own, beside the reply it answers. */
-  :scope .msg-user { justify-content: flex-start; }
-  :scope .msg-user .msg-body { max-width: none; max-height: 100%; padding: 12px 6px; border: 6px solid transparent; border-image: var(--frame-rule) 3 / 6px; }
+[data-era='1085'] .tool { max-width: none; max-height: 100%; margin: 0 2px; font-size: 19px; }
+[data-era='1085'] .tool-dots { flex-basis: 2em; min-width: 0; min-height: 2em; width: 0; height: auto; border-bottom: 0; border-left: 3px dotted var(--rule); }
+[data-era='1085'] .tool-error .tool-status { padding: 6px 0; }
 
-  :scope .md { padding: 0; }
-  :scope .md::before { content: none; }
-  :scope .md > * { margin: 0 0 0 0.8em; }
-  :scope .md > :last-child { margin: 0; }
-  :scope .md + .tool,
-  :scope .tool + .md { margin-top: 0; margin-right: 0.5em; }
-  :scope .md ul,
-  :scope .md ol { padding: 2em 0 0; }
-  :scope .md ul > li::before { width: 14px; height: 1.4em; margin: 0; margin-inline: -1.6em 0.2em; }
-  :scope .md code { padding: 4px 0; }
-  :scope .md pre {
-    writing-mode: horizontal-tb;
-    max-width: min(64ch, 70vw);
-    max-height: 100%;
-    overflow: auto;
-    margin-left: 0.8em;
-    font-family: var(--font-body);
-    letter-spacing: 0;
-    -webkit-font-smoothing: none;
-  }
-  :scope .md pre code { font-family: inherit; }
-  :scope .md pre[data-lang]::before { margin: 0 0 4px; }
-
-  :scope .tool { max-width: none; max-height: 100%; margin: 0 2px; font-size: 19px; }
-  :scope .tool-dots { flex-basis: 2em; min-width: 0; min-height: 2em; width: 0; height: auto; border-bottom: 0; border-left: 3px dotted var(--rule); }
-  :scope .tool-error .tool-status { padding: 6px 0; }
-
-  :scope .thinking { margin: 0 0 0 4px; }
-  :scope .thinking-art { width: 22px; height: auto; }
-  :scope .cursor { width: 0.95em; height: 0.55em; margin: 0.2em 0 0; vertical-align: baseline; }
-}
+[data-era='1085'] .thinking { margin: 0 0 0 4px; }
+[data-era='1085'] .thinking-art { width: 22px; height: auto; }
+[data-era='1085'] .transcript .cursor { width: 0.95em; height: 0.55em; margin: 0.2em 0 0; vertical-align: baseline; }
 
 /* ---------- 10. Chat list (sidebar) ---------- */
 .session-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; scrollbar-color: var(--rule) transparent; }
